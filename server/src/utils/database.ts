@@ -1,6 +1,24 @@
-import { Client } from 'pg'
+import { Client, Pool } from 'pg'
 import { setTimeout } from 'node:timers/promises'
 import env from '@/utils/env.js'
+
+export const pool = new Pool({
+  host: env.PGHOST,
+  port: Number(env.PGPORT),
+  database: env.PGDATABASE,
+  user: env.PGUSER,
+  password: env.PGPASSWORD,
+  connectionTimeoutMillis: 5000,
+  query_timeout: 5000,
+})
+
+pool.on('error', (err) => {
+  console.error('Unexpected PostgreSQL pool client error', err)
+})
+
+export const closeDatabasePool = async (): Promise<void> => {
+  await pool.end()
+}
 
 // URF 5.1: verify database access without depending on an application schema.
 export const checkDatabaseConnection = async (): Promise<void> => {
