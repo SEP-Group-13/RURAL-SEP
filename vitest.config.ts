@@ -28,7 +28,8 @@ export default defineConfig({
           name: 'client',
           root: './client',
           include: ['app/**/*.test.{ts,tsx}'],
-          environment: 'jsdom',
+          environment: 'node', // API tests rely on Node's DOMException/Request
+          setupFiles: ['./app/test/setup.ts'],
         },
       },
     ],
