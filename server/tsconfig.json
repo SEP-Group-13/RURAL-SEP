@@ -1,6 +1,10 @@
 {
   "extends": ["@tsconfig/node24/tsconfig.json", "@tsconfig/node-ts/tsconfig.json"],
   "compilerOptions": {
+    // Bundler resolution: the server only runs through tsx (dev) and tsup (build), never plain Node,
+    // and it lets us import the orval-generated types in shared/, whose imports have no .js extension
+    "module": "preserve",
+    "moduleResolution": "bundler",
     "paths": {
       "@/*": ["./src/*"],
       "@shared/*": ["../shared/*"],

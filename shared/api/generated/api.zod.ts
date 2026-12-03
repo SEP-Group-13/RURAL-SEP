@@ -79,15 +79,17 @@ export type PostParticipantsQueryResponseOutput = zod.output<typeof PostParticip
  * names, email addresses and phone numbers, then they also match.
  * @summary Search participants
  */
+export const getParticipantsSearchQueryQueryMin = 1;
 
 export const getParticipantsSearchQueryLimitDefault = 25;
+export const getParticipantsSearchQueryLimitMin = 1;
 export const getParticipantsSearchQueryLimitMax = 250;
 
 
 
 export const GetParticipantsSearchQueryParams = zod.object({
-  "query": zod.string().min(1),
-  "limit": zod.int().min(1).max(getParticipantsSearchQueryLimitMax).default(getParticipantsSearchQueryLimitDefault)
+  "query": zod.string().min(getParticipantsSearchQueryQueryMin),
+  "limit": zod.int().min(getParticipantsSearchQueryLimitMin).max(getParticipantsSearchQueryLimitMax).default(getParticipantsSearchQueryLimitDefault)
 })
 
 export type GetParticipantsSearchQueryParams = zod.input<typeof GetParticipantsSearchQueryParams>;

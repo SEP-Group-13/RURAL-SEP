@@ -20,11 +20,12 @@ import { Filter } from './filter.zod';
 import { Formula } from './formula.zod';
 import { Simulation } from './simulation.zod';
 
+export const viewYearsMin = 1;
 
 
 
 export const View = zod.object({
-  "years": zod.array(zod.int()).min(1).optional().describe('Calendar years to include. All years when absent.'),
+  "years": zod.array(zod.int()).min(viewYearsMin).optional().describe('Calendar years to include. All years when absent.'),
   "filters": zod.array(Filter).optional(),
   "formulas": zod.array(Formula).optional(),
   "simulations": zod.array(Simulation).optional(),
