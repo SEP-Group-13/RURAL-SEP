@@ -2,6 +2,7 @@ import type { ChartCounts, Histogram } from '../../types/charts'
 import type { Column } from '../../types/column'
 import type { ViewQuery } from '../../types/view'
 import type { CountChartRequest, CountChartResponse, HistogramRequest, HistogramResponse } from '../apiTypes'
+import { withoutBrokenColumns } from './computable'
 import { MappingError } from './MappingError'
 import { ColumnNames, toApiView } from './view'
 
@@ -70,10 +71,11 @@ export function fromHistogramResponse(
 }
 
 function toChartViews(
-  queries: ViewQuery[],
+  viewQueries: ViewQuery[],
   columnKey: string,
   checkColumn: (column: Column) => string | null,
 ): { name: string; views: CountChartRequest['views'] } {
+  const queries = viewQueries.map(withoutBrokenColumns)
   const [first] = queries
   if (first === undefined) {
     throw new MappingError('Select at least one view.')
@@ -82,6 +84,10 @@ function toChartViews(
     throw new MappingError(`At most ${MAX_CHART_VIEWS} views can be compared at the same time.`)
   }
 
+  const chosen = viewQueries[0]?.columns.find((column) => column.key === columnKey)
+  if (chosen !== undefined && !first.columns.includes(chosen)) {
+    throw new MappingError(`"${chosen.label}" uses a column that was removed, so it cannot be shown in a chart.`)
+  }
   const name = new ColumnNames(first.columns).nameOf(columnKey)
 
   const views = queries.map((query) => {
