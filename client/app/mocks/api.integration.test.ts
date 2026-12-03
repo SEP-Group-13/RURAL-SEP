@@ -120,8 +120,7 @@ describe('dataset, participants and search through the API mock', () => {
     expect(info.categoryValues.sex).toContain('Female')
   })
 
-  // TODO: fix tests
-  it.skip('loads one participant, and names an unknown ID', async () => {
+  it('loads one participant, and names an unknown ID', async () => {
     const id = MOCK_DATABASE.participant[0]!.participant_identifier
     const details = await dataHandler.getParticipant(id)
 
