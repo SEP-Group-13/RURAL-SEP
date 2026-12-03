@@ -3,7 +3,7 @@ import http from 'http'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import env from '@/utils/env.js'
-import { waitForDatabaseConnection } from '@/utils/database.js'
+import { connectDatabase, waitForDatabaseConnection } from '@/utils/database.js'
 import { errorHandler } from '@/routes/error.route.js'
 import { notFound } from '@/utils/httpResponses.js'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -39,6 +39,7 @@ try {
   // Refuse requests until the configured database accepts an authenticated query.
   await waitForDatabaseConnection()
   console.log('Database connection verified')
+  await connectDatabase()
   http.createServer(app).listen(Number(env.PORT), env.HOST, () => {
     console.log(`Server started ${new Date()} on port ${env.PORT}`)
     console.log(`http://${env.HOST}:${env.PORT}/`)
