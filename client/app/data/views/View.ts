@@ -1,4 +1,5 @@
 import type { RequestOptions } from '../api/ApiConsumer'
+import { getBrokenColumnKeys } from '../columns/brokenColumns'
 import { createUniqueKey, isLabelInUse } from '../columns/columnHelpers'
 import { PREDEFINED_FORMULAS } from '../columns/predefinedFormulas'
 import type { PredefinedFormulaName } from '../columns/predefinedFormulas'
@@ -6,7 +7,7 @@ import { getPresetBands } from '../columns/presetBands'
 import { PAGE_SIZE } from '../config'
 import { validateBands } from '../pipeline/bands'
 import { validateFilter } from '../pipeline/filters'
-import { getReferencedColumnKeys, parseFormula, validateFormula } from '../pipeline/formula'
+import { validateFormula } from '../pipeline/formula'
 import type { RowSource } from '../rowSources/RowSource'
 import type { Band, PresetBandName } from '../types/band'
 import type { Column } from '../types/column'
@@ -141,24 +142,26 @@ export class View {
     }
 
     const remaining = this.settings.columns.filter((c) => !removedKeys.has(c.key))
-    const affectedFormulas = remaining.filter((c) => {
-      if (c.source.kind !== 'formula') {
-        return false
-      }
-      const parsed = parseFormula(c.source.expression)
-      return parsed.ok && getReferencedColumnKeys(parsed.formula).includes(columnKey)
-    })
+    const brokenBefore = getBrokenColumnKeys(this.settings.columns)
+    const broken = getBrokenColumnKeys(remaining)
+    const affectedFormulas = remaining.filter(
+      (c) => c.source.kind === 'formula' && broken.has(c.key) && !brokenBefore.has(c.key),
+    )
 
-    const sort = this.settings.sort
+    // A filter or sort on a column without values cannot be sent to the server, so it goes too.
+    const { filters, sort } = this.settings
+    const clearsBroken = filters.some((f) => broken.has(f.columnKey)) || (sort !== null && broken.has(sort.columnKey))
+    const isGone = (key: string) => removedKeys.has(key) || broken.has(key)
     this.update({
       columns: remaining,
-      filters: this.settings.filters.filter((f) => !removedKeys.has(f.columnKey)),
-      sort: sort !== null && removedKeys.has(sort.columnKey) ? null : sort,
+      filters: filters.filter((f) => !isGone(f.columnKey)),
+      sort: sort !== null && isGone(sort.columnKey) ? null : sort,
     })
 
     if (affectedFormulas.length > 0) {
       const names = affectedFormulas.map((c) => `"${c.label}"`).join(', ')
-      return success(`${names} used "${column.label}" and now show – until you edit them.`)
+      const cleared = clearsBroken ? ' Filters and sorting on them were removed.' : ''
+      return success(`${names} used "${column.label}" and now show – until you edit them.${cleared}`)
     }
     return success()
   }
@@ -284,9 +287,13 @@ export class View {
   }
 
   setFilter(filter: Filter): ActionResult {
-    const error = validateFilter(filter, this.getColumn(filter.columnKey))
+    const column = this.getColumn(filter.columnKey)
+    const error = validateFilter(filter, column)
     if (error !== null) {
       return failure(error)
+    }
+    if (column !== undefined && getBrokenColumnKeys(this.settings.columns).has(column.key)) {
+      return failure(`"${column.label}" uses a column that was removed, so it cannot be filtered.`)
     }
     const others = this.settings.filters.filter((f) => f.columnKey !== filter.columnKey)
     this.update({ filters: [...others, filter] })
