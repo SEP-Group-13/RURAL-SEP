@@ -9,7 +9,7 @@ import type { BurgerMenuTab, MenuPosition } from './BurgerMenu'
 import ColumnPicker from './ColumnPicker'
 import ColumnFilterMenu from './ColumnFilterMenu'
 import ColumnSortMenu from './ColumnSortMenu'
-import AddBurdenFormulaMenu from './AddBurdenFormulaMenu'
+import BurdenFormulaMenu from './BurdenFormulaMenu'
 import { getColumnWidth } from './columnWidths'
 import { formatCell } from './formatCell'
 
@@ -70,26 +70,19 @@ export default function ParticipantTable({ view }: { view: View }) {
         <Button onClick={() => setShowColumnPicker(!showColumnPicker)}>
           {showColumnPicker ? 'Hide columns' : 'Columns'}
         </Button>
-        <Button
-          onClick={(event) => {
+        <Button onClick={(event) => {
             const rect = event.currentTarget.getBoundingClientRect()
             setTableMenu({ x: rect.left, y: rect.bottom - 8 })
-          }}
-        >
-          Add formula
-        </Button>
+          }}>Add formula</Button>
       </div>
-      {tableMenu !== null && (
-        <BurgerMenu position={tableMenu} onClose={() => setTableMenu(null)} tabs={tableMenuTabs(view)} />
-      )}
+      {tableMenu !== null && (<BurgerMenu position={tableMenu} onClose={() => setTableMenu(null)} tabs={tableMenuTabs(view)} />)}
       {showColumnPicker && <ColumnPicker view={view} />}
 
       <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
         <div className="min-w-fit">
           <div
             className="grid gap-2 px-3 py-2 font-semibold bg-sidebar-surface rounded-t"
-            style={{ gridTemplateColumns }}
-          >
+            style={{ gridTemplateColumns }}>
             {columns.map((display) => (
               <HeaderCell
                 key={display.key}
@@ -122,17 +115,14 @@ export default function ParticipantTable({ view }: { view: View }) {
         </span>
         <Button
           disabled={!page || page.pageNumber >= page.totalPages}
-          onClick={() => page && setPageNumber(page.pageNumber + 1)}
-        >
-          Next
-        </Button>
+          onClick={() => page && setPageNumber(page.pageNumber + 1)}>Next</Button>
       </div>
     </div>
   )
 }
 
 function columnMenuTabs(view: View, column: Column): BurgerMenuTab[] {
-  return [
+  const tabs: BurgerMenuTab[] = [
     {
       label: 'Filter',
       content: (close) => <ColumnFilterMenu view={view} column={column} onClose={close} />,
@@ -142,6 +132,13 @@ function columnMenuTabs(view: View, column: Column): BurgerMenuTab[] {
       content: (close) => <ColumnSortMenu view={view} column={column} onClose={close} />,
     },
   ]
+  if (column.source.kind === 'formula') {
+    tabs.push({
+      label: 'Edit formula',
+      content: (close) => <BurdenFormulaMenu view={view} column={column} onClose={close} />,
+    })
+  }
+  return tabs
 }
 
 // Menu configuration for the table-wide burger menu (the "Add formula" button above the table).
@@ -150,7 +147,7 @@ function tableMenuTabs(view: View): BurgerMenuTab[] {
   return [
     {
       label: 'Burden formula',
-      content: (close) => <AddBurdenFormulaMenu view={view} onClose={close} />,
+      content: (close) => <BurdenFormulaMenu view={view} onClose={close} />,
     },
   ]
 }
