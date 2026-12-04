@@ -4,6 +4,9 @@ CREATE TEMP TABLE import_rows (
     LIKE public.:"target_table" INCLUDING CONSTRAINTS
 ) ON COMMIT DROP;
 
+-- Provenance is assigned by the importer and is outside the CSV format.
+ALTER TABLE pg_temp.import_rows DROP COLUMN import_file_id;
+
 -- On-site survey CSVs use DDMonYY times, which need an explicit format.
 SELECT :'target_table' = 'test_data_surveys' AS onsite_survey \gset
 \if :onsite_survey
@@ -19,22 +22,33 @@ SELECT :'target_table' = 'test_data_surveys' AS onsite_survey \gset
 \copy pg_temp.import_rows FROM PROGRAM 'exec cat -- "$RURAL_IMPORT_CSV"' CSV HEADER
 \setenv RURAL_IMPORT_CSV
 
+INSERT INTO public.import_file (file_name)
+VALUES (regexp_replace(:'csv_file', '^.*/', ''))
+RETURNING import_file_id \gset
+
 \if :onsite_survey
     INSERT INTO public.test_data_surveys
     SELECT participant_identifier,
            to_timestamp(start_tm, 'DDMONYY:HH24:MI:SS')::timestamp,
            to_timestamp(first_submit_tm, 'DDMONYY:HH24:MI:SS')::timestamp,
            to_timestamp(complete_tm, 'DDMONYY:HH24:MI:SS')::timestamp,
-           elapsed_tm, survey_id, survey, woman, age, white, county, phone
+           elapsed_tm, survey_id, survey, woman, age, white, county, phone,
+           :import_file_id
     FROM pg_temp.import_rows
     ON CONFLICT DO NOTHING;
 \else
     INSERT INTO public.:"target_table"
-    SELECT * FROM pg_temp.import_rows
+    SELECT import_rows.*, :import_file_id FROM pg_temp.import_rows
     ON CONFLICT DO NOTHING;
 \endif
 
 \set inserted_rows :ROW_COUNT
+
+-- A duplicate-only or empty file did not create any records.
+SELECT :inserted_rows = 0 AS no_rows_inserted \gset
+\if :no_rows_inserted
+    DELETE FROM public.import_file WHERE import_file_id = :import_file_id;
+\endif
 
 \if :{?verify_participant_identities}
     -- Keep the verified identities stable until the dependent fixtures are loaded.
