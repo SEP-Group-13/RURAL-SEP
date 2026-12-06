@@ -9,7 +9,7 @@ import type { BurgerMenuTab, MenuPosition } from './BurgerMenu'
 import ColumnPicker from './ColumnPicker'
 import ColumnFilterMenu from './ColumnFilterMenu'
 import ColumnSortMenu from './ColumnSortMenu'
-import AddBurdenFormulaMenu from './AddBurdenFormulaMenu'
+import BurdenFormulaMenu from './BurdenFormulaMenu'
 import AddSimulationMenu from './AddSimulationMenu'
 import RemoveColumnMenu from './RemoveColumnMenu'
 import { getColumnWidth } from './columnWidths'
@@ -87,8 +87,7 @@ export default function ParticipantTable({ view }: { view: View }) {
         <div className="min-w-fit">
           <div
             className="grid gap-2 px-3 py-2 font-semibold bg-sidebar-surface rounded-t"
-            style={{ gridTemplateColumns }}
-          >
+            style={{ gridTemplateColumns }}>
             {columns.map((display) => (
               <HeaderCell
                 key={display.key}
@@ -122,10 +121,7 @@ export default function ParticipantTable({ view }: { view: View }) {
         </span>
         <Button
           disabled={!page || page.pageNumber >= page.totalPages}
-          onClick={() => page && setPageNumber(page.pageNumber + 1)}
-        >
-          Next
-        </Button>
+          onClick={() => page && setPageNumber(page.pageNumber + 1)}>Next</Button>
       </div>
     </div>
   )
@@ -176,6 +172,12 @@ function columnMenuTabs(view: View, column: Column, onResult: (result: ActionRes
       content: (close) => <ColumnSortMenu view={view} column={column} onClose={close} />,
     },
   ]
+  if (column.source.kind === 'formula') {
+    tabs.push({
+      label: 'Edit formula',
+      content: (close) => <BurdenFormulaMenu view={view} column={column} onClose={close} />,
+    })
+  }
   // Only simulation columns can be removed here for now (URF 8.9); other columns are hidden instead.
   if (column.source.kind === 'simulation') {
     tabs.push({
@@ -192,7 +194,7 @@ function tableMenuTabs(view: View): BurgerMenuTab[] {
   return [
     {
       label: 'Burden formula',
-      content: (close) => <AddBurdenFormulaMenu view={view} onClose={close} />,
+      content: (close) => <BurdenFormulaMenu view={view} onClose={close} />,
     },
   ]
 }

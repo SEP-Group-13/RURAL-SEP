@@ -6,6 +6,8 @@ Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md) for the branch, com
 
 ## Backend development
 
+See [Docker development](DOCKER.md) for the daily workflow, logs, and SQL commands.
+
 Requires Docker with Compose v2.20+ running. From the repository root:
 
 ```sh

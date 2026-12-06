@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import Button from '~/components/Button/Button'
 import { PREDEFINED_FORMULAS, useViewSettings } from '~/data'
-import type { Column, PredefinedFormulaName, View } from '~/data'
+import type { ActionResult, Column, PredefinedFormulaName, View } from '~/data'
 
 const PREDEFINED_NAMES = Object.keys(PREDEFINED_FORMULAS) as PredefinedFormulaName[]
 
@@ -71,15 +71,50 @@ function useCursorInsertion(expression: string, setExpression: (value: string) =
   return { textareaRef, insertAtCursor, trackCursor, resetCursor }
 }
 
-export default function AddBurdenFormulaMenu({ view, onClose }: { view: View; onClose: () => void }) {
+interface EditedFormula {
+  key: string
+  label: string
+  expression: string
+}
+
+function toEditedFormula(column: Column | undefined): EditedFormula | null {
+  if (column === undefined || column.source.kind !== 'formula') {
+    return null
+  }
+  return { key: column.key, label: column.label, expression: column.source.expression }
+}
+
+function addFormula(view: View, name: string, expression: string, predefined: PredefinedFormulaName | null): ActionResult {
+  // inserting predefined preset bands if not modified
+  const untouched =
+    predefined !== null &&
+    name.trim() === PREDEFINED_FORMULAS[predefined].label &&
+    expression === PREDEFINED_FORMULAS[predefined].expression
+  return untouched ? view.addPredefinedFormula(predefined) : view.addFormulaColumn(name, expression)
+}
+
+/**
+ * Form for a burden formula column. Without `column` it adds a new formula;
+ * with a formula `column` it edits that column in place (same key, so bands, filters,
+ * sort and other formulas that use it keep working).
+ */
+interface BurdenFormulaMenuProps {
+  view: View
+  column?: Column
+  onClose: () => void
+}
+
+export default function BurdenFormulaMenu({ view, column, onClose }: BurdenFormulaMenuProps) {
   const settings = useViewSettings(view)
-  const [name, setName] = useState('')
-  const [expression, setExpression] = useState('')
+  const [edited] = useState(() => toEditedFormula(column))
+  const [name, setName] = useState(edited?.label ?? '')
+  const [expression, setExpression] = useState(edited?.expression ?? '')
   const [predefined, setPredefined] = useState<PredefinedFormulaName | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { textareaRef, insertAtCursor, trackCursor, resetCursor } = useCursorInsertion(expression, setExpression)
 
-  const numberColumns = settings.columns.filter((column) => column.dataType === 'number')
+  // a formula cannot use itself, so don't offer the edited column in the picker
+  const numberColumns = settings.columns.filter((c) => c.dataType === 'number' && c.key !== edited?.key)
 
   const insertColumn = (columnKey: string) => {
     insertAtCursor(`[${columnKey}]`)
@@ -97,13 +132,11 @@ export default function AddBurdenFormulaMenu({ view, onClose }: { view: View; on
     setError(null)
   }
 
-  const add = () => {
-    // inserting predefined preset bands if not modified
-    const untouched =
-      predefined !== null &&
-      name.trim() === PREDEFINED_FORMULAS[predefined].label &&
-      expression === PREDEFINED_FORMULAS[predefined].expression
-    const result = untouched ? view.addPredefinedFormula(predefined) : view.addFormulaColumn(name, expression)
+  const submit = () => {
+    const result =
+      edited !== null
+        ? view.updateFormulaColumn(edited.key, name, expression)
+        : addFormula(view, name, expression, predefined)
     if (!result.ok) {
       setError(result.error)
       return
@@ -113,7 +146,7 @@ export default function AddBurdenFormulaMenu({ view, onClose }: { view: View; on
 
   return (
     <div>
-      <PredefinedFormulaSelect value={predefined} onChange={choosePredefined} />
+      {edited === null && <PredefinedFormulaSelect value={predefined} onChange={choosePredefined} />}
 
       <label className="block mb-2 text-sm">
         Name
@@ -148,8 +181,8 @@ export default function AddBurdenFormulaMenu({ view, onClose }: { view: View; on
       <ColumnPicker columns={numberColumns} onPick={insertColumn} />
 
       {error !== null && <p className="text-sm text-red-400 mt-1">{error}</p>}
-      <Button className="w-full mt-2" onClick={add}>
-        Add formula
+      <Button className="w-full mt-2" onClick={submit}>
+        {edited !== null ? 'Save formula' : 'Add formula'}
       </Button>
     </div>
   )
