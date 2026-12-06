@@ -1,4 +1,4 @@
-import { client } from '@/utils/database.js'
+import { pool } from '@/utils/database.js'
 import type { Activity } from '@shared/api/generated/schemas/activity.zod.js'
 import type { ActivityList } from '@shared/api/generated/schemas/activityList.zod.js'
 
@@ -12,9 +12,12 @@ import type { ActivityList } from '@shared/api/generated/schemas/activityList.zo
  * - Only a completed DEXA scan has radiation; other completed activities have 0
  * - Timestamps are stored in UTC
  * - Remote surveys (survey_results) are not included
+ *
+ * @param participantId Participant identifier, e.g. 'P0001'
+ * @returns The activities, completed or not, ascending by date and then by exam element
  */
 export const dbParticipantGetActivities = async (participantId: string): Promise<ActivityList> => {
-  const { rows } = await client.query<Activity>(
+  const { rows } = await pool.query<Activity>(
     `SELECT to_char(a.start_time, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "date",
             a.exam_element          AS "examElement",
             a.exam_type             AS "examType",

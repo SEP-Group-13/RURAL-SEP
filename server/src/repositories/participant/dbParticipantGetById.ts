@@ -1,4 +1,4 @@
-import { client } from '@/utils/database.js'
+import { pool } from '@/utils/database.js'
 import type { Participant } from '@shared/api/generated/schemas/participant.zod.js'
 
 /**
@@ -6,9 +6,12 @@ import type { Participant } from '@shared/api/generated/schemas/participant.zod.
  * Returns the participant in the specs Participant shape, or null when the ID doesnt exist.
  * Race and county come from the participant's first on-site survey.
  * The database holds no name or state, so those are always null!!!
+ *
+ * @param participantId Participant identifier, e.g. 'P0001'
+ * @returns The participant, or null when the ID doesn't exist
  */
 export const dbParticipantGetById = async (participantId: string): Promise<Participant | null> => {
-  const { rows } = await client.query<Participant>(
+  const { rows } = await pool.query<Participant>(
     `SELECT p.participant_identifier AS "participantId",
             p.age,
             p.gender_sex             AS "sex",
