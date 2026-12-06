@@ -1,11 +1,17 @@
 import { bandsAreEqual } from '../pipeline/bands'
 import type { Column } from '../types/column'
 import type { DatasetInfo } from '../types/dataset'
+import { getNeededColumnKeys } from './brokenColumns'
 import { getPresetBands } from './presetBands'
 
+/**
+ * A key no column has or refers to. A formula can still refer to a removed column; giving that key
+ * to a new column would silently feed its values to the old formula.
+ */
 export function createUniqueKey(base: string, columns: Column[]): string {
+  const taken = new Set(columns.flatMap((column) => [column.key, ...getNeededColumnKeys(column)]))
   let number = 1
-  while (columns.some((column) => column.key === `${base}${number}`)) {
+  while (taken.has(`${base}${number}`)) {
     number += 1
   }
   return `${base}${number}`

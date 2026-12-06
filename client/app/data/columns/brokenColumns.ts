@@ -24,7 +24,8 @@ export function getBrokenColumnKeys(columns: Column[]): Set<string> {
   return broken
 }
 
-function getNeededColumnKeys(column: Column): string[] {
+/** Keys of the columns this column is computed from, whether or not they are still in the view. */
+export function getNeededColumnKeys(column: Column): string[] {
   if (column.source.kind === 'band') {
     return [column.source.sourceColumnKey]
   }

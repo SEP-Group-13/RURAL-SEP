@@ -70,6 +70,40 @@ describe('View.removeColumn', () => {
   })
 })
 
+describe('adding a column after a removal', () => {
+  it('does not connect a new simulation to a formula that used the removed one', () => {
+    const view = viewWithFormulas()
+    view.removeColumn('simulation1')
+
+    view.addSimulationColumn('Unrelated', 99)
+
+    expect(view.getColumn('simulation1')).toBeUndefined()
+    expect(view.getColumn('simulation2')?.label).toBe('Unrelated')
+  })
+
+  it('does not connect a new formula to a formula that used the removed one', () => {
+    const view = viewWithFormulas()
+    view.removeColumn('formula1')
+
+    view.addFormulaColumn('Unrelated', '[age] * 2')
+
+    expect(view.getColumn('formula1')).toBeUndefined()
+    expect(view.getColumn('formula3')?.label).toBe('Unrelated')
+  })
+
+  it('reconnects a predefined formula that is added again', () => {
+    const view = viewWithFormulas()
+    view.addPredefinedFormula('contactFrequencyBurden')
+    view.addFormulaColumn('Contacts doubled', '[contactFrequencyBurden] * 2')
+    view.removeColumn('contactFrequencyBurden')
+
+    view.addPredefinedFormula('contactFrequencyBurden')
+
+    const filter = { columnKey: 'formula3', operator: 'between', value: { min: 1, max: null } } as const
+    expect(view.setFilter(filter)).toEqual({ ok: true })
+  })
+})
+
 describe('View.setFilter', () => {
   it('refuses a filter on a formula that uses a removed column', () => {
     const view = viewWithFormulas()
