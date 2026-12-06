@@ -70,11 +70,13 @@ export function fromHistogramResponse(
   }
 }
 
+/** Builds the `views` part of a chart request and finds the API name of the chosen column. */
 function toChartViews(
   viewQueries: ViewQuery[],
   columnKey: string,
   checkColumn: (column: Column) => string | null,
 ): { name: string; views: CountChartRequest['views'] } {
+  // Leave out formulas that use a removed column, as the server would reject them.
   const queries = viewQueries.map(withoutBrokenColumns)
   const [first] = queries
   if (first === undefined) {
@@ -84,12 +86,14 @@ function toChartViews(
     throw new MappingError(`At most ${MAX_CHART_VIEWS} views can be compared at the same time.`)
   }
 
+  // If the chosen column itself was left out, say why instead of reporting it as missing.
   const chosen = viewQueries[0]?.columns.find((column) => column.key === columnKey)
   if (chosen !== undefined && !first.columns.includes(chosen)) {
     throw new MappingError(`"${chosen.label}" uses a column that was removed, so it cannot be shown in a chart.`)
   }
   const name = new ColumnNames(first.columns).nameOf(columnKey)
 
+  // Every view must have a column with the same name, and of a type this chart can show.
   const views = queries.map((query) => {
     const names = new ColumnNames(query.columns)
     const resolved = names.resolve(name)
@@ -107,6 +111,7 @@ function toChartViews(
   return { name, views }
 }
 
+/** The id of the view at this position in the request. */
 function viewIdAt(viewIds: string[], index: number): string {
   const viewId = viewIds[index]
   if (viewId === undefined) {
