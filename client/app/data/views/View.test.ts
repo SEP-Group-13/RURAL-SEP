@@ -104,6 +104,33 @@ describe('adding a column after a removal', () => {
   })
 })
 
+describe('column names', () => {
+  it('refuses a simulation name with [ or ]', () => {
+    const view = viewWithFormulas()
+
+    expect(view.addSimulationColumn('Scan [mSv]', 5)).toMatchObject({ ok: false })
+    expect(view.getColumns().some((column) => column.label === 'Scan [mSv]')).toBe(false)
+  })
+
+  it('refuses a formula named like the band column of a numeric column', () => {
+    const view = viewWithFormulas()
+
+    expect(view.addFormulaColumn('Scan band', '[age] * 2')).toEqual({
+      ok: false,
+      error: '"Scan band" is the name of the band column of "Scan". Choose another name.',
+    })
+  })
+
+  it('still adds bands to a simulation', () => {
+    const view = viewWithFormulas()
+
+    const result = view.addBandColumn('simulation1', [{ label: 'Low', below: 3 }, { label: 'High', below: null }])
+
+    expect(result).toEqual({ ok: true })
+    expect(view.getColumns().some((column) => column.label === 'Scan band')).toBe(true)
+  })
+})
+
 describe('View.setFilter', () => {
   it('refuses a filter on a formula that uses a removed column', () => {
     const view = viewWithFormulas()

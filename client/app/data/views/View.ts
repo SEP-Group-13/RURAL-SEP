@@ -1,6 +1,6 @@
 import type { RequestOptions } from '../api/ApiConsumer'
 import { getBrokenColumnKeys } from '../columns/brokenColumns'
-import { createUniqueKey, isLabelInUse } from '../columns/columnHelpers'
+import { createUniqueKey, getLabelProblem } from '../columns/columnHelpers'
 import { PREDEFINED_FORMULAS } from '../columns/predefinedFormulas'
 import type { PredefinedFormulaName } from '../columns/predefinedFormulas'
 import { getPresetBands } from '../columns/presetBands'
@@ -239,7 +239,7 @@ export class View {
       return failure('Bands can only be added to a numeric column.')
     }
     const label = `${sourceColumn.label} band`
-    const labelError = this.checkNewLabel(label, null)
+    const labelError = this.checkNewLabel(label, sourceColumnKey)
     if (labelError !== null) {
       return failure(labelError)
     }
@@ -374,13 +374,7 @@ export class View {
   }
 
   private checkNewLabel(label: string, ownKey: string | null): string | null {
-    if (label.trim() === '') {
-      return 'Enter a name for the column.'
-    }
-    if (isLabelInUse(label, this.settings.columns, ownKey)) {
-      return `A column named "${label.trim()}" already exists in this view.`
-    }
-    return null
+    return getLabelProblem(label, this.settings.columns, ownKey)
   }
 
   private addFormula(key: string, label: string, expression: string, presetBands: PresetBandName | null): ActionResult {
