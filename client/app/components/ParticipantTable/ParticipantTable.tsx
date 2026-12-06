@@ -3,13 +3,15 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Button from '~/components/Button/Button'
 import { bandCellKey, getLatestData, useViewPage, useViewSettings } from '~/data'
-import type { Column, SortRule, View, ViewRow, ViewSettings } from '~/data'
+import type { ActionResult, Column, SortRule, View, ViewRow, ViewSettings } from '~/data'
 import BurgerMenu from './BurgerMenu'
 import type { BurgerMenuTab, MenuPosition } from './BurgerMenu'
 import ColumnPicker from './ColumnPicker'
 import ColumnFilterMenu from './ColumnFilterMenu'
 import ColumnSortMenu from './ColumnSortMenu'
 import AddBurdenFormulaMenu from './AddBurdenFormulaMenu'
+import AddSimulationMenu from './AddSimulationMenu'
+import RemoveColumnMenu from './RemoveColumnMenu'
 import { getColumnWidth } from './columnWidths'
 import { formatCell } from './formatCell'
 
@@ -36,8 +38,8 @@ function toDisplayColumns(columns: Column[], bandYears: Record<string, number[]>
 
 export default function ParticipantTable({ view }: { view: View }) {
   const [showColumnPicker, setShowColumnPicker] = useState(false)
-  const [tableMenu, setTableMenu] = useState<MenuPosition | null>(null)
   const settings = useViewSettings(view)
+  const { message, showResult } = useResultMessage(view, settings)
 
   // Any change to the view starts again at page 1: a page number from before a filter change may be
   // past the last page now. Kept with the settings it belongs to, so no request for the old page is sent.
@@ -70,17 +72,14 @@ export default function ParticipantTable({ view }: { view: View }) {
         <Button onClick={() => setShowColumnPicker(!showColumnPicker)}>
           {showColumnPicker ? 'Hide columns' : 'Columns'}
         </Button>
-        <Button
-          onClick={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect()
-            setTableMenu({ x: rect.left, y: rect.bottom - 8 })
-          }}
-        >
-          Add formula
-        </Button>
+        <MenuButton label="Add formula" tabs={tableMenuTabs(view)} />
+        <MenuButton label="Add simulation" tabs={simulationMenuTabs(view)} />
       </div>
-      {tableMenu !== null && (
-        <BurgerMenu position={tableMenu} onClose={() => setTableMenu(null)} tabs={tableMenuTabs(view)} />
+      {/* role="status" lets screen readers announce the message when it appears. */}
+      {message !== null && (
+        <p role="status" className="mb-3 text-sm">
+          {message}
+        </p>
       )}
       {showColumnPicker && <ColumnPicker view={view} />}
 
@@ -97,6 +96,7 @@ export default function ParticipantTable({ view }: { view: View }) {
                 column={display.column}
                 title={display.title}
                 sort={settings.sort}
+                onResult={showResult}
               />
             ))}
           </div>
@@ -131,8 +131,42 @@ export default function ParticipantTable({ view }: { view: View }) {
   )
 }
 
-function columnMenuTabs(view: View, column: Column): BurgerMenuTab[] {
-  return [
+/**
+ * The message of the last column action, such as which formulas a removal left empty. It is kept with
+ * the settings it was given for, so the next change to the view hides it.
+ */
+function useResultMessage(view: View, settings: ViewSettings) {
+  const [message, setMessage] = useState<{ settings: ViewSettings; text: string } | null>(null)
+  const showResult = (result: ActionResult) => {
+    const text = result.ok ? result.message : result.error
+    // view.getSettings() rather than `settings`, as the action has already changed them.
+    setMessage(text === undefined ? null : { settings: view.getSettings(), text })
+  }
+  return { message: message?.settings === settings ? message.text : null, showResult }
+}
+
+/** A toolbar button that opens a burger menu just below itself. */
+function MenuButton({ label, tabs }: { label: string; tabs: BurgerMenuTab[] }) {
+  const [position, setPosition] = useState<MenuPosition | null>(null)
+  return (
+    <>
+      <Button
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect()
+          // Slightly overlap the button's bottom edge, so the menu reads as belonging to it.
+          setPosition({ x: rect.left, y: rect.bottom - 8 })
+        }}
+      >
+        {label}
+      </Button>
+      {position !== null && <BurgerMenu position={position} onClose={() => setPosition(null)} tabs={tabs} />}
+    </>
+  )
+}
+
+// `onResult` shows the outcome of actions that close the menu, such as removing the column.
+function columnMenuTabs(view: View, column: Column, onResult: (result: ActionResult) => void): BurgerMenuTab[] {
+  const tabs: BurgerMenuTab[] = [
     {
       label: 'Filter',
       content: (close) => <ColumnFilterMenu view={view} column={column} onClose={close} />,
@@ -142,6 +176,14 @@ function columnMenuTabs(view: View, column: Column): BurgerMenuTab[] {
       content: (close) => <ColumnSortMenu view={view} column={column} onClose={close} />,
     },
   ]
+  // Only simulation columns can be removed here for now (URF 8.9); other columns are hidden instead.
+  if (column.source.kind === 'simulation') {
+    tabs.push({
+      label: 'Remove',
+      content: (close) => <RemoveColumnMenu view={view} column={column} onResult={onResult} onClose={close} />,
+    })
+  }
+  return tabs
 }
 
 // Menu configuration for the table-wide burger menu (the "Add formula" button above the table).
@@ -155,7 +197,30 @@ function tableMenuTabs(view: View): BurgerMenuTab[] {
   ]
 }
 
-function HeaderCell({ view, column, title, sort }: { view: View; column: Column; title: string; sort: SortRule | null }) {
+// The menu of the "Add simulation" button: a column with the same value for every participant.
+function simulationMenuTabs(view: View): BurgerMenuTab[] {
+  return [
+    {
+      label: 'Simulation',
+      content: (close) => <AddSimulationMenu view={view} onClose={close} />,
+    },
+  ]
+}
+
+function HeaderCell({
+  view,
+  column,
+  title,
+  sort,
+  onResult,
+}: {
+  view: View
+  column: Column
+  title: string
+  sort: SortRule | null
+  // Shows the outcome of this column's menu actions above the table.
+  onResult: (result: ActionResult) => void
+}) {
   const [burger, setBurger] = useState<MenuPosition | null>(null)
   const direction = sort?.columnKey === column.key ? sort.direction : null
 
@@ -194,7 +259,7 @@ function HeaderCell({ view, column, title, sort }: { view: View; column: Column;
         </button>
       </div>
       {burger !== null && (
-        <BurgerMenu position={burger} onClose={() => setBurger(null)} tabs={columnMenuTabs(view, column)} />
+        <BurgerMenu position={burger} onClose={() => setBurger(null)} tabs={columnMenuTabs(view, column, onResult)} />
       )}
     </>
   )
