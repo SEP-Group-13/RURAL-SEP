@@ -4,6 +4,13 @@ BEGIN;
 CREATE SCHEMA IF NOT EXISTS public;
 SET LOCAL search_path = public;
 
+-- Each imported row references the file that created it.
+CREATE TABLE IF NOT EXISTS import_file (
+    import_file_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    file_name      TEXT NOT NULL CHECK (file_name <> '')
+);
+
+-- Keep import_file_id as the last column of each CSV destination table.
 -- 1. Participant
 CREATE TABLE IF NOT EXISTS participant (
     participant_identifier TEXT PRIMARY KEY CHECK (participant_identifier ~ '^P[0-9]{4}$'),
@@ -17,7 +24,8 @@ CREATE TABLE IF NOT EXISTS participant (
     employment_status      TEXT NOT NULL CHECK (employment_status IN ('Employed full-time', 'Employed part-time', 'Unemployed', 'Student', 'Retired', 'Unable to work')),
     gender_sex             TEXT NOT NULL CHECK (gender_sex IN ('Female', 'Male', 'Non-binary', 'Prefer not to answer')),
     CHECK ((final_study_status = 'Dropped Out') = (dropout_date IS NOT NULL)),
-    CHECK ((dropout_date IS NULL) = (dropout_reason IS NULL))
+    CHECK ((dropout_date IS NULL) = (dropout_reason IS NULL)),
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 -- 2. In-person exams
@@ -32,7 +40,8 @@ CREATE TABLE IF NOT EXISTS inperson_burden_events (
     completion_status      TEXT NOT NULL CHECK (completion_status IN ('Completed', 'Not Completed')),
     UNIQUE (participant_identifier, procedure_name),
     CHECK ((completion_status = 'Completed') = (end_datetime IS NOT NULL)),
-    CHECK ((end_datetime IS NULL) = (duration_minutes IS NULL))
+    CHECK ((end_datetime IS NULL) = (duration_minutes IS NULL)),
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS bmx_j (
@@ -47,7 +56,8 @@ CREATE TABLE IF NOT EXISTS bmx_j (
     bmxarml  NUMERIC, bmiarml  SMALLINT,
     bmxarmc  NUMERIC, bmiarmc  SMALLINT,
     bmxwaist NUMERIC, bmiwaist SMALLINT,
-    bmxhip   NUMERIC, bmihip   SMALLINT
+    bmxhip   NUMERIC, bmihip   SMALLINT,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS bpx_j (
@@ -57,7 +67,8 @@ CREATE TABLE IF NOT EXISTS bpx_j (
     bpxsy1 SMALLINT, bpxdi1 SMALLINT, bpaen1 SMALLINT,
     bpxsy2 SMALLINT, bpxdi2 SMALLINT, bpaen2 SMALLINT,
     bpxsy3 SMALLINT, bpxdi3 SMALLINT, bpaen3 SMALLINT,
-    bpxsy4 SMALLINT, bpxdi4 SMALLINT, bpaen4 SMALLINT
+    bpxsy4 SMALLINT, bpxdi4 SMALLINT, bpaen4 SMALLINT,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS lux_j (
@@ -68,7 +79,8 @@ CREATE TABLE IF NOT EXISTS lux_j (
     luanmvgp SMALLINT, luanmtgp SMALLINT,
     luatech  TEXT,
     luxsmed  NUMERIC, luxsiqr NUMERIC, luxsiqrm NUMERIC,
-    luxcapm  SMALLINT, luxcpiqr SMALLINT
+    luxcapm  SMALLINT, luxcpiqr SMALLINT,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS dxx_j (
@@ -95,7 +107,8 @@ CREATE TABLE IF NOT EXISTS dxx_j (
     dxdsta NUMERIC, dxdstbmc NUMERIC, dxdstbmd NUMERIC,
     dxdstfat NUMERIC, dxdstle NUMERIC, dxdstli NUMERIC, dxdsttot NUMERIC, dxdstpf NUMERIC,
     dxdtoa NUMERIC, dxdtobmc NUMERIC, dxdtobmd NUMERIC,
-    dxdtofat NUMERIC, dxdtole NUMERIC, dxdtoli NUMERIC, dxdtotot NUMERIC, dxdtopf NUMERIC
+    dxdtofat NUMERIC, dxdtole NUMERIC, dxdtoli NUMERIC, dxdtotot NUMERIC, dxdtopf NUMERIC,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 -- 3. On-site surveys
@@ -112,7 +125,8 @@ CREATE TABLE IF NOT EXISTS test_data_surveys (
     white           BOOLEAN NOT NULL,
     county          SMALLINT NOT NULL,
     phone           TEXT NOT NULL,
-    PRIMARY KEY (participant_identifier, survey_id)
+    PRIMARY KEY (participant_identifier, survey_id),
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 -- 4. Remote surveys (MDH)
@@ -140,7 +154,8 @@ CREATE TABLE IF NOT EXISTS survey_results (
     mdh_user               TEXT,
     locale                 TEXT,
     event                  TEXT,
-    CHECK (end_date >= start_date)
+    CHECK (end_date >= start_date),
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS survey_step_results (
@@ -151,7 +166,8 @@ CREATE TABLE IF NOT EXISTS survey_step_results (
     step_identifier        TEXT NOT NULL CHECK (step_identifier IN ('INTRO', 'Q1_MOOD', 'Q2_BURDEN', 'END')),
     start_date             TIMESTAMPTZ,
     end_date               TIMESTAMPTZ,
-    UNIQUE (survey_result_key, step_identifier)
+    UNIQUE (survey_result_key, step_identifier),
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS survey_step_viewed (
@@ -176,7 +192,8 @@ CREATE TABLE IF NOT EXISTS survey_step_viewed (
     utm_term               TEXT,
     fbclid                 TEXT,
     gclid                  TEXT,
-    ndclid                 TEXT
+    ndclid                 TEXT,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 -- 5. Communication (MDH)
@@ -191,7 +208,8 @@ CREATE TABLE IF NOT EXISTS notification_sent (
     status_code             TEXT,
     target_custom_field     TEXT,
     recipient_override      TEXT,
-    PRIMARY KEY (participant_identifier, timestamp, notification_identifier)
+    PRIMARY KEY (participant_identifier, timestamp, notification_identifier),
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS email_send (
@@ -203,7 +221,8 @@ CREATE TABLE IF NOT EXISTS email_send (
     to_email_address       TEXT,
     sender_email_address   TEXT,
     content_version        SMALLINT,
-    subject                TEXT
+    subject                TEXT,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS email_delivery (
@@ -217,7 +236,8 @@ CREATE TABLE IF NOT EXISTS email_delivery (
     content_version        SMALLINT,
     subject                TEXT,
     delivery_recipient     TEXT,
-    delivery_timestamp     TIMESTAMPTZ
+    delivery_timestamp     TIMESTAMPTZ,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS email_open (
@@ -232,7 +252,8 @@ CREATE TABLE IF NOT EXISTS email_open (
     subject                TEXT,
     open_timestamp         TIMESTAMPTZ,
     open_user_agent        TEXT,
-    open_ip_address        INET
+    open_ip_address        INET,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS email_click (
@@ -249,7 +270,8 @@ CREATE TABLE IF NOT EXISTS email_click (
     click_user_agent       TEXT,
     click_ip_address       INET,
     click_link             TEXT,
-    click_link_tags        TEXT
+    click_link_tags        TEXT,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS email_bounce (
@@ -263,7 +285,8 @@ CREATE TABLE IF NOT EXISTS email_bounce (
     content_version        SMALLINT,
     subject                TEXT,
     bounce_type            TEXT,
-    bounce_sub_type        TEXT
+    bounce_sub_type        TEXT,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS email_complaint (
@@ -277,7 +300,8 @@ CREATE TABLE IF NOT EXISTS email_complaint (
     content_version        SMALLINT,
     subject                TEXT,
     complaint_type         TEXT,
-    complaint_user_agent   TEXT
+    complaint_user_agent   TEXT,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS sms_send (
@@ -286,7 +310,8 @@ CREATE TABLE IF NOT EXISTS sms_send (
     message_id             UUID PRIMARY KEY,
     phone_number           TEXT,
     message_type           TEXT CHECK (message_type IN ('Reminder', 'SurveyLink')),
-    timestamp              TIMESTAMPTZ NOT NULL
+    timestamp              TIMESTAMPTZ NOT NULL,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS sms_delivery (
@@ -296,7 +321,8 @@ CREATE TABLE IF NOT EXISTS sms_delivery (
     phone_number           TEXT,
     message_type           TEXT,
     status                 TEXT,
-    timestamp              TIMESTAMPTZ
+    timestamp              TIMESTAMPTZ,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS sms_failure (
@@ -307,7 +333,8 @@ CREATE TABLE IF NOT EXISTS sms_failure (
     message_type           TEXT,
     failure_code           INTEGER,
     failure_message        TEXT,
-    timestamp              TIMESTAMPTZ
+    timestamp              TIMESTAMPTZ,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS sms_link_clicked (
@@ -318,14 +345,16 @@ CREATE TABLE IF NOT EXISTS sms_link_clicked (
     message_type           TEXT,
     original_link          TEXT,
     shortened_link         TEXT,
-    timestamp              TIMESTAMPTZ
+    timestamp              TIMESTAMPTZ,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS sms_opt_out (
     participant_id         UUID NOT NULL,
     participant_identifier TEXT PRIMARY KEY REFERENCES participant,
     phone_number           TEXT,
-    timestamp              TIMESTAMPTZ
+    timestamp              TIMESTAMPTZ,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS push_notification_sent (
@@ -334,14 +363,16 @@ CREATE TABLE IF NOT EXISTS push_notification_sent (
     timestamp                    TIMESTAMPTZ NOT NULL,
     push_notification_identifier UUID NOT NULL,
     status_code                  TEXT,
-    PRIMARY KEY (push_notification_identifier, timestamp)
+    PRIMARY KEY (push_notification_identifier, timestamp),
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 CREATE TABLE IF NOT EXISTS push_notification_opened (
     participant_id               UUID NOT NULL,
     participant_identifier       TEXT NOT NULL REFERENCES participant,
     timestamp                    TIMESTAMPTZ,
-    push_notification_identifier UUID PRIMARY KEY
+    push_notification_identifier UUID PRIMARY KEY,
+    import_file_id BIGINT NOT NULL REFERENCES import_file
 );
 
 -- Indexes on FK columns (Postgres does not create these on its own)
