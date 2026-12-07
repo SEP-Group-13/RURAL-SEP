@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import type { ChangeEvent, ReactElement } from 'react'
 import { X } from 'lucide-react'
 import BarLineChart from '~/components/charts/BarLineChart'
@@ -84,7 +85,7 @@ export default function ChartCard({ chart, onChange, onRemove }: {
 
   const { state } = useChartCounts(chartHandler, [view], xValue?.key ?? '')
   const counts = getLatestData(state)
-  const chartData = countsToChartData(counts)
+  const chartData = useMemo(() => countsToChartData(counts), [counts])
 
   // the onChange handler for select
   function handleSelect(event: ChangeEvent<HTMLSelectElement>) {
