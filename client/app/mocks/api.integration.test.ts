@@ -7,6 +7,7 @@ import { DataHandler } from '../data/participants/DataHandler'
 import { ServerRowSource } from '../data/rowSources/ServerRowSource'
 import type { Column } from '../data/types/column'
 import type { ViewQuery } from '../data/types/view'
+import { View } from '../data/views/View'
 import { createDefaultViewSettings, getQueryFromSettings } from '../data/views/viewSettings'
 import { MOCK_DATABASE } from './data/mockDatabase'
 import { mockControls } from './handlers'
@@ -107,6 +108,61 @@ describe('participant table through the API mock', () => {
     const page = await getPage(defaultQuery, 1000)
     expect(page.rows).toEqual([])
     expect(page.totalRows).toBe(ALL)
+  })
+})
+
+describe('removing a simulation through the API mock', () => {
+  /** A view with the simulation "Scan" (5 mSv), "Total" on it (with radiation bands) and "Double" on "Total". */
+  function viewWithSimulation(): View {
+    const view = new View(createDefaultViewSettings('Bone scan'), rowSource)
+    view.addSimulationColumn('Scan', 5)
+    view.addFormulaColumn('Total', '[radiationBurden] + [simulation1]', 'radiation')
+    view.addFormulaColumn('Double', '[formula1] * 2')
+    return view
+  }
+
+  it('computes the simulation and the formulas built on it', async () => {
+    const page = await viewWithSimulation().getPage(1)
+
+    for (const row of page.rows) {
+      expect(row.cells.simulation1).toBe(5)
+      expect(row.cells.formula2).toBeCloseTo(((row.cells.radiationBurden as number) + 5) * 2)
+    }
+  })
+
+  it('still loads the page, with the dependent formulas and their bands left empty', async () => {
+    const view = viewWithSimulation()
+    view.setSort('formula2', 'desc')
+    view.setFilter({ columnKey: 'formula1', operator: 'between', value: { min: 0, max: null } })
+
+    view.removeColumn('simulation1')
+    const page = await view.getPage(1)
+
+    expect(page.totalRows).toBe(ALL)
+    expect(page.rows[0]!.cells).not.toHaveProperty('formula1')
+    expect(page.rows[0]!.cells).not.toHaveProperty('formula2')
+    expect(page.bandYears).not.toHaveProperty('formula1Band')
+    expect(typeof page.rows[0]!.cells.radiationBurden).toBe('number')
+  })
+
+  it('does not feed a new simulation to the formulas of the removed one', async () => {
+    const view = viewWithSimulation()
+    view.removeColumn('simulation1')
+
+    view.addSimulationColumn('Unrelated', 99)
+    const page = await view.getPage(1)
+
+    expect(page.rows[0]!.cells.simulation2).toBe(99)
+    expect(page.rows[0]!.cells).not.toHaveProperty('formula1')
+  })
+
+  it('still draws charts of the view', async () => {
+    const view = viewWithSimulation()
+    view.removeColumn('simulation1')
+
+    const counts = await chartHandler.getCounts([view.getSettings()], 'studyStatus')
+
+    expect(counts.series[0]!.buckets.reduce((sum, b) => sum + b.count, 0)).toBe(ALL)
   })
 })
 
