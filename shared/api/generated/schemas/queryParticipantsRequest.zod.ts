@@ -20,12 +20,13 @@ import { PageRequest } from './pageRequest.zod';
 import { Sort } from './sort.zod';
 import { View } from './view.zod';
 
+export const queryParticipantsRequestColumnsMin = 1;
 
 
 
 export const QueryParticipantsRequest = zod.object({
   "view": View,
-  "columns": zod.array(ColumnName).min(1).describe('Columns to return, in display order. A band column without a year stands for one column\nper selected year, returned as `<column> band <year>`.\n'),
+  "columns": zod.array(ColumnName).min(queryParticipantsRequestColumnsMin).describe('Columns to return, in display order. A band column without a year stands for one column\nper selected year, returned as `<column> band <year>`.\n'),
   "sort": Sort.optional(),
   "page": PageRequest.optional()
 });
