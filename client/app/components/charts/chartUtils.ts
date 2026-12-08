@@ -1,5 +1,4 @@
-import type { CellValue, ChartCounts, Column, ViewRow } from '~/data'
-
+import type { ChartCounts, Column } from '~/data'
 export type ChartType = 'bar' | 'line' | 'pie'
 
 export interface SeriesData {
@@ -20,8 +19,6 @@ export const CHART_COLORS: string[] = [
   'rgba(153, 102, 255, 0.6)',
   'rgba(255, 159, 64, 0.6)',
 ]
-
-export const EMPTY_VALUE_LABEL = '—'
 
 // Y "column" that means "count the rows" instead of averaging a number column.
 export const COUNT_COLUMN_KEY = ''
@@ -87,6 +84,7 @@ export function buildChartData(
   const yColumn = resolveYColumn(columns, yColumnKey)
 
   const groups = new Map<string, ViewRow[]>()
+
   for (const row of rows) {
     const label = cellLabel(row.cells[xColumn.key])
     const group = groups.get(label)
@@ -146,41 +144,4 @@ export function countsToChartData(counts: ChartCounts | null): ChartData {
     datasets.push({ label, data })
   }
   return { labels, datasets }
-}
-
-function countGroup(group: ViewRow[]): number {
-  return group.length
-}
-
-function makeAverageMeasure(columnKey: string): (group: ViewRow[]) => number | null {
-  return function averageMeasure(group: ViewRow[]): number | null {
-    return averageGroup(group, columnKey)
-  }
-}
-
-function averageGroup(group: ViewRow[], columnKey: string): number | null {
-  let sum = 0
-  let n = 0
-  for (const row of group) {
-    const cell = row.cells[columnKey]
-    if (typeof cell === 'number') {
-      sum += cell
-      n += 1
-    }
-  }
-  if (n === 0) {
-    return null
-  }
-  return sum / n
-}
-
-function cellLabel(value: CellValue): string {
-  if (value === null) {
-    return EMPTY_VALUE_LABEL
-  }
-  return String(value)
-}
-
-function byNumericLabel(a: string, b: string): number {
-  return a.localeCompare(b, undefined, { numeric: true })
 }
