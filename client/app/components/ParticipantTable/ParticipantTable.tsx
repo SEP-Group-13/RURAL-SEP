@@ -66,7 +66,7 @@ export default function ParticipantTable({ view }: { view: View }) {
 
   return (
     <div className="p-3">
-      <div className="flex items-center gap-2 mb-3">
+      <div data-manual="table-toolbar" className="flex items-center gap-2 mb-3">
         <Button onClick={() => setShowColumnPicker(!showColumnPicker)}>
           {showColumnPicker ? 'Hide columns' : 'Columns'}
         </Button>
@@ -78,9 +78,10 @@ export default function ParticipantTable({ view }: { view: View }) {
       {tableMenu !== null && (<BurgerMenu position={tableMenu} onClose={() => setTableMenu(null)} tabs={tableMenuTabs(view)} />)}
       {showColumnPicker && <ColumnPicker view={view} />}
 
-      <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
+      <div data-manual="participant-table" className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
         <div className="min-w-fit">
           <div
+            data-manual="table-header"
             className="grid gap-2 px-3 py-2 font-semibold bg-sidebar-surface rounded-t"
             style={{ gridTemplateColumns }}>
             {columns.map((display) => (
@@ -106,7 +107,7 @@ export default function ParticipantTable({ view }: { view: View }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 mt-3">
+      <div data-manual="table-pager" className="flex items-center gap-3 mt-3">
         <Button disabled={!page || page.pageNumber <= 1} onClick={() => page && setPageNumber(page.pageNumber - 1)}>
           Previous
         </Button>

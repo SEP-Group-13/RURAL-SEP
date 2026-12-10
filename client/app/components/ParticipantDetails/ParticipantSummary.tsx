@@ -14,7 +14,7 @@ export default function ParticipantSummary({ participant }: { participant: Parti
     ]
 
     return (
-        <section className="flex-row p-4 rounded bg-sidebar-surface">
+        <section data-manual="profile-card" className="flex-row p-4 rounded bg-sidebar-surface">
             <h1 className="text-xl font-semibold mb-3">Personal Summary</h1>
 
             <dl className="grid grid-cols-[1fr_max-content] gap-y-2">

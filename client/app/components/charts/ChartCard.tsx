@@ -123,7 +123,7 @@ export default function ChartCard({ chart, onChange, onRemove }: {
 
   // actual rendering of the chart card (section, dropdowns, status messages, chart)
   return (
-    <section className="grid content-start gap-2 bg-dashboard-surface p-3">
+    <section data-manual="chart-card" className="grid content-start gap-2 bg-dashboard-surface p-3">
       <div className="flex items-center gap-2">
         <Select name="viewId" label="View" value={viewId} items={viewItems} onChange={handleSelect} />
         <Select name="type" label="Chart type" value={chart.type} items={CHART_TYPES} onChange={handleSelect} />
