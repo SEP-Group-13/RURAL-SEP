@@ -5,18 +5,23 @@ import {
   GetParticipantsSearchResponse,
   PostParticipantsQueryResponse,
 } from '@shared/api/generated/api.zod.js'
-import type {
-  GetParticipantsSearchQueryParamsOutput,
-  PostParticipantsQueryBodyOutput,
-} from '@shared/api/generated/api.zod.js'
-import {
-  dbGetParticipant,
-  dbGetParticipantActivities,
-  dbGetParticipantBurden,
-  dbQueryParticipants,
-  dbSearchParticipants,
-} from '@/repositories/participants.repository.js'
 
+import {
+  dbParticipantExists,
+  dbParticipantGetActivities,
+  dbParticipantGetBurden,
+  dbParticipantGetById,
+  dbParticipantGetTableRows,
+  dbParticipantSearch,
+} from '@/repositories/participant/participant.repository.js'
+
+import { NotFoundError } from '@/types/error.types.js'
+
+/**
+ * POST /participants/query
+ * One page of the participant data table for a view (years, filters, bands, sorting, paging).
+ * Repository: dbParticipantGetTableRows, which returns all participants; the view is applied here.
+ */
 export const queryParticipantsService = async (request: PostParticipantsQueryBodyOutput) => {
   const fetchedParticipantPage = await dbQueryParticipants(request)
 
@@ -25,6 +30,11 @@ export const queryParticipantsService = async (request: PostParticipantsQueryBod
   return { participantPage }
 }
 
+/**
+ * GET /participants/search?query=...&limit=...
+ * Participants whose ID, email address or phone number starts with the query.
+ * Repository: dbParticipantSearch(query, limit)
+ */
 export const searchParticipantsService = async (
   params: GetParticipantsSearchQueryParamsOutput,
 ) => {
@@ -35,14 +45,26 @@ export const searchParticipantsService = async (
   return { searchResults }
 }
 
+/**
+ * GET /participants/{participantId}
+ * The details of one participant; 404 when the ID doesn't exist.
+ * Repository: dbParticipantGetById, which returns null for an unknown ID
+ * @param participantId Participant identifier, e.g. 'P0001'
+ */
 export const getParticipantService = async (participantId: string) => {
-  const fetchedParticipant = await dbGetParticipant(participantId)
+  const fetchedParticipant = await dbParticipantGetById(participantId)
+  if (fetchedParticipant === null) throw new NotFoundError(`No participant with ID ${participantId}`)
 
   const participant = GetParticipantsParticipantIdResponse.parse(fetchedParticipant)
 
   return { participant }
 }
 
+/**
+ * GET /participants/{participantId}/burden
+ * The burden of one participant per year and over all years; 404 when the ID doesn't exist.
+ * Repository: dbParticipantExists for the 404, then dbParticipantGetBurden
+ */
 export const getParticipantBurdenService = async (participantId: string) => {
   const fetchedBurden = await dbGetParticipantBurden(participantId)
 
@@ -51,6 +73,11 @@ export const getParticipantBurdenService = async (participantId: string) => {
   return { burden }
 }
 
+/**
+ * GET /participants/{participantId}/activities
+ * All activities of one participant, ascending by date; 404 when the ID doesn't exist.
+ * Repository: dbParticipantExists for the 404, then dbParticipantGetActivities
+ */
 export const getParticipantActivitiesService = async (participantId: string) => {
   const fetchedActivities = await dbGetParticipantActivities(participantId)
 
