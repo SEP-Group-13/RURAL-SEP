@@ -6,6 +6,11 @@ import env from '@/utils/env.js'
 import { connectDatabase, waitForDatabaseConnection } from '@/utils/database.js'
 import { errorHandler } from '@/routes/error.route.js'
 import { notFound } from '@/utils/httpResponses.js'
+import metaRouter from '@/routes/meta.router.js'
+import participantsRouter from '@/routes/participants.router.js'
+import chartsRouter from '@/routes/charts.router.js'
+
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
 const clientDir = path.resolve(__dirname, '../../dist/client/client')
@@ -18,7 +23,9 @@ app.use(express.json()) // Allows parsing of application/json
 
 
 // Routes
-// app.use('/api/user', userRoutes)
+app.use('/api/meta', metaRouter)
+app.use('/api/participants', participantsRouter)
+app.use('/api/charts', chartsRouter)
 
 // Unknown API routes return JSON 404
 app.use('/api', (_req, res) => { notFound(res) })
@@ -32,7 +39,6 @@ app.get('/{*splat}', (req, res, next) => {
 })
 
 app.use(errorHandler)
-
 
 // Start listening
 try {
