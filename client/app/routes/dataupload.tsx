@@ -1,12 +1,17 @@
-import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import SchemasTab from '../components/DataUpload/SchemasTab'
+import UploadTab from '../components/DataUpload/UploadTab'
 
+// The import page of the internal data source mode.
 const TABS = ['Upload CSV', 'Schemas']
 
+// Holds only the tab shell; the content of each tab lives in components/DataUpload.
 export default function DataUpload() {
+  // Uploading is the main task, so its tab is open on arrival.
   const [activeTab, setActiveTab] = useState(TABS[0])
 
+  // The tab buttons expose their state to screen readers through aria-selected.
   const tabs: ReactNode[] = []
   for (const tab of TABS) {
     tabs.push(
@@ -23,65 +28,11 @@ export default function DataUpload() {
     )
   }
 
+  // content-start keeps the regions at their natural height on tall screens.
   return (
     <div className="p-4 grid content-start gap-4">
       <div role="tablist" className="flex gap-1 border-b-2 border-sidebar-surface">{tabs}</div>
       {activeTab === 'Schemas' ? <SchemasTab /> : <UploadTab />}
     </div>
-  )
-}
-
-function SchemasTab() {
-  return (
-    <div role="tabpanel">
-      <Region title="Schema list" />
-    </div>
-  )
-}
-
-function UploadTab() {
-  return (
-    <div role="tabpanel" className="grid gap-4">
-
-      <Region title="Step 1: choose file and upload" collapsible>
-        <Region title="Schema dropdown" />
-        <Region title="Select file" />
-        <Region title="Progress bar" />
-      </Region>
-
-      <Region title="Step 2: check and preview" collapsible>
-        <Region title="Checks" />
-        <Region title="Preview table" />
-      </Region>
-
-      <Region title="Step 3: summary" collapsible>
-        <Region title="Import summary" />
-      </Region>
-
-      <Region title="Imported files table"/>
-
-    </div>
-  )
-}
-
-function Region({ title, collapsible, children }: { title: string; collapsible?: boolean; children?: ReactNode }) {
-  const heading = <h2 className="text-m opacity-100">{title}</h2>
-  return (
-    <section aria-label={title} className="grid content-start gap-2 rounded bg-sidebar-surface p-3">
-      {collapsible ? (
-        <details open className="group/region">
-          <summary className="flex items-center gap-1 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-            <ChevronRight className="size-4 group-open/region:rotate-90" aria-hidden />
-            {heading}
-          </summary>
-          <div className="mt-2 grid gap-2">{children}</div>
-        </details>
-      ) : (
-        <>
-          {heading}
-          {children}
-        </>
-      )}
-    </section>
   )
 }
