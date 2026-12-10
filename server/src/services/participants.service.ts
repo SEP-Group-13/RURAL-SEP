@@ -5,15 +5,20 @@ import {
   GetParticipantsSearchResponse,
   PostParticipantsQueryResponse,
 } from '@shared/api/generated/api.zod.js'
+import type {
+  GetParticipantsSearchQueryParamsOutput,
+  PostParticipantsQueryBodyOutput,
+} from '@shared/api/generated/api.zod.js'
 
 import {
   dbParticipantExists,
   dbParticipantGetActivities,
   dbParticipantGetBurden,
   dbParticipantGetById,
-  dbParticipantGetTableRows,
   dbParticipantSearch,
 } from '@/repositories/participant/participant.repository.js'
+// TODO: replace with dbParticipantGetTableRows once the view (filters, sorting, paging) is applied here
+import { dbQueryParticipants } from '@/repositories/participants.repository.js'
 
 import { NotFoundError } from '@/types/error.types.js'
 
@@ -38,7 +43,7 @@ export const queryParticipantsService = async (request: PostParticipantsQueryBod
 export const searchParticipantsService = async (
   params: GetParticipantsSearchQueryParamsOutput,
 ) => {
-  const fetchedSearchResults = await dbSearchParticipants(params)
+  const fetchedSearchResults = await dbParticipantSearch(params.query, params.limit)
 
   const searchResults = GetParticipantsSearchResponse.parse(fetchedSearchResults)
 
@@ -66,7 +71,8 @@ export const getParticipantService = async (participantId: string) => {
  * Repository: dbParticipantExists for the 404, then dbParticipantGetBurden
  */
 export const getParticipantBurdenService = async (participantId: string) => {
-  const fetchedBurden = await dbGetParticipantBurden(participantId)
+  if (!(await dbParticipantExists(participantId))) throw new NotFoundError(`No participant with ID ${participantId}`)
+  const fetchedBurden = await dbParticipantGetBurden(participantId)
 
   const burden = GetParticipantsParticipantIdBurdenResponse.parse(fetchedBurden)
 
@@ -79,7 +85,8 @@ export const getParticipantBurdenService = async (participantId: string) => {
  * Repository: dbParticipantExists for the 404, then dbParticipantGetActivities
  */
 export const getParticipantActivitiesService = async (participantId: string) => {
-  const fetchedActivities = await dbGetParticipantActivities(participantId)
+  if (!(await dbParticipantExists(participantId))) throw new NotFoundError(`No participant with ID ${participantId}`)
+  const fetchedActivities = await dbParticipantGetActivities(participantId)
 
   const activityList = GetParticipantsParticipantIdActivitiesResponse.parse(fetchedActivities)
 
