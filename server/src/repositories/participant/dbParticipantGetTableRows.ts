@@ -23,6 +23,17 @@ export type ParticipantTableRow = Participant & { perYear: YearTotals[] }
  *          with data, and is empty for a participant without any
  */
 export const dbParticipantGetTableRows = async (): Promise<ParticipantTableRow[]> => {
+  // The query is built from several named steps that run in order.
+  // activities: every completed in-person procedure and every on-site survey, with its year,
+  // its duration, its radiation (only for DEXA scans) and its study name (only for additional studies).
+  // counts: the activities added up per participant and year, plus the delivered emails and the sent
+  // text messages per participant and year. Each source gives its own rows here.
+  // year_totals: the rows of counts merged into one set of totals per participant and year.
+  // per_year: the totals of each participant collected into one list, ordered by year.
+  // first_survey, first_email and first_sms: the contact details and race of each participant,
+  // taken from their earliest survey, email and text message.
+  // The final select joins all of this onto the participant table, so participants without any
+  // activity are still returned, with an empty list of totals.
   const { rows } = await pool.query<ParticipantTableRow>(
     `WITH activities AS (
        -- Completed in-person procedures

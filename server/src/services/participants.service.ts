@@ -16,9 +16,10 @@ import {
   dbParticipantGetBurden,
   dbParticipantGetById,
   dbParticipantSearch,
+  dbParticipantGetTableRows
 } from '@/repositories/participant/participant.repository.js'
-// TODO: replace with dbParticipantGetTableRows once the view (filters, sorting, paging) is applied here
-import { dbQueryParticipants } from '@/repositories/participants.repository.js'
+
+import { applyView } from './participantQuery.service'
 
 import { NotFoundError } from '@/types/error.types.js'
 
@@ -28,7 +29,7 @@ import { NotFoundError } from '@/types/error.types.js'
  * Repository: dbParticipantGetTableRows, which returns all participants; the view is applied here.
  */
 export const queryParticipantsService = async (request: PostParticipantsQueryBodyOutput) => {
-  const fetchedParticipantPage = await dbQueryParticipants(request)
+  const fetchedParticipantPage = applyView(await dbParticipantGetTableRows(), request)
 
   const participantPage = PostParticipantsQueryResponse.parse(fetchedParticipantPage)
 
