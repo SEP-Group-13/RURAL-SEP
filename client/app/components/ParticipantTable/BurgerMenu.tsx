@@ -67,6 +67,7 @@ export default function BurgerMenu({
       />
       <div
         ref={panelRef}
+        data-manual="burger-menu"
         className="fixed z-50 w-64 bg-sidebar-surface"
         style={{ left: placed.x, top: placed.y }}
         onClick={(event) => event.stopPropagation()}

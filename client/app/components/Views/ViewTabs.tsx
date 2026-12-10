@@ -13,7 +13,7 @@ export default function ViewTabs() {
     } | null>(null)
     
     return (
-        <div className="flex w-full flex-nowrap items-center rounded">
+        <div data-manual="view-bar" className="flex w-full flex-nowrap items-center rounded">
             {views.map((view, idx) => (
             <button
                 key={view.getId()}
@@ -44,7 +44,7 @@ export default function ViewTabs() {
             ))}
 
             {contextMenu && (
-                <div role="menu" className="flex flex-col items-start justify-center fixed z-50 rounded bg-sidebar-surface shadow-lg"
+                <div role="menu" data-manual="view-tab-menu" className="flex flex-col items-start justify-center fixed z-50 rounded bg-sidebar-surface shadow-lg"
                     style={{ left: contextMenu.x, top: contextMenu.y }}>
                     <ViewMenuButton label="Rename" icon={Pencil} onClick={() => {
                             const newName = window.prompt("Enter new name", viewHandler.getView(contextMenu.viewId)?.getName())
@@ -71,7 +71,7 @@ export default function ViewTabs() {
                 </div>
             )}
 
-            <button className="shrink-0 ml-2 rounded-t whitespace-nowrap bg-transparent cursor-pointer text-text-main flex justify-center items-center py-1 px-2 gap-1
+            <button data-manual="new-view-button" className="shrink-0 ml-2 rounded-t whitespace-nowrap bg-transparent cursor-pointer text-text-main flex justify-center items-center py-1 px-2 gap-1
                             hover:bg-sidebar-surface disabled:opacity-50 disabled:cursor-default disabled:hover:bg-transparent "
                 onClick={() => (viewHandler.createView())} disabled={views.length >= MAX_OPEN_VIEWS}>
                     <Plus className="size-[1em]"/>
