@@ -1,34 +1,42 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import type { ReactElement } from 'react'
 import Button from '~/components/Button/Button'
 import ChartCard from '~/components/charts/ChartCard'
 import type { ChartConfig } from '~/components/charts/ChartCard'
 import { COUNT_COLUMN_KEY, defaultXColumnKey } from '~/components/charts/chartUtils'
+import ViewWrapper from '~/components/Views/ViewWrapper'
 import { useViewHandlerState, viewHandler } from '~/data'
 
-// The visualization dashboard: a grid of charts, two per row. "Add chart" appends one
-// on the active view; each chart card picks its view, its type (bar or line) and the
-// columns of that view used for the X and Y values.
+// used in order to have charts survive when a page gets changed (as the charts are not stored in the api)
+let savedCharts: ChartConfig[] = []
+let nextChartId = 1
+
+// dashboard for visualizations: the view tabs at the top are the same ones the participants
+// page uses (ViewWrapper). the active one feeds every chart. "Add chart" appends a chart
+// for the active view. views created on the participants page appear here automatically.
 export default function VisualizationRoute() {
   useViewHandlerState(viewHandler)
-  const [charts, setCharts] = useState<ChartConfig[]>([])
-  const nextId = useRef(1)
+  const view = viewHandler.getActiveView()
+  const [charts, setCharts] = useState<ChartConfig[]>(savedCharts)
+
+  function updateCharts(next: ChartConfig[]) {
+    savedCharts = next
+    setCharts(next)
+  }
 
   function addChart() {
-    const view = viewHandler.getActiveView()
     const next: ChartConfig[] = []
     for (const chart of charts) {
       next.push(chart)
     }
     next.push({
-      id: `chart-${nextId.current}`,
-      viewId: view.getId(),
+      id: `chart-${nextChartId}`,
       type: 'bar',
       xValue: defaultXColumnKey(view.getColumns()),
       yValue: COUNT_COLUMN_KEY,
     })
-    nextId.current += 1
-    setCharts(next)
+    nextChartId += 1
+    updateCharts(next)
   }
 
   function updateChart(id: string, next: ChartConfig) {
@@ -40,7 +48,7 @@ export default function VisualizationRoute() {
         updated.push(chart)
       }
     }
-    setCharts(updated)
+    updateCharts(updated)
   }
 
   function removeChart(id: string) {
@@ -50,21 +58,23 @@ export default function VisualizationRoute() {
         remaining.push(chart)
       }
     }
-    setCharts(remaining)
+    updateCharts(remaining)
   }
 
   const cards: ReactElement[] = []
   for (const chart of charts) {
-    cards.push(<ChartCard key={chart.id} chart={chart} onChange={updateChart} onRemove={removeChart} />)
+    cards.push(<ChartCard key={chart.id} chart={chart} view={view} onChange={updateChart} onRemove={removeChart} />)
   }
 
   return (
-    <div className="p-4 grid content-start gap-4">
-      <div className="flex items-center gap-2">
-        <Button onClick={addChart}>Add chart</Button>
-        {charts.length === 0 && <p className="text-sm opacity-70">No charts yet — add one to get started.</p>}
+    <ViewWrapper>
+      <div className="p-3 grid content-start gap-4">
+        <div className="flex items-center gap-2">
+          <Button onClick={addChart}>Add chart</Button>
+          {charts.length === 0 && <p className="text-sm opacity-70">No charts yet — add one to get started.</p>}
+        </div>
+        <div className="grid grid-cols-2 gap-4">{cards}</div>
       </div>
-      <div className="grid grid-cols-2 gap-4">{cards}</div>
-    </div>
+    </ViewWrapper>
   )
 }

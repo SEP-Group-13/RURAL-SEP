@@ -4,13 +4,12 @@ import BarLineChart from '~/components/charts/BarLineChart'
 import type { ChartData, ChartType } from '~/components/charts/chartUtils'
 import { COUNT_COLUMN_KEY, countsToChartData, resolveXColumn } from '~/components/charts/chartUtils'
 import PieChart from '~/components/charts/PieChart'
-import { chartHandler, getLatestData, useChartCounts, useViewHandlerState, useViewSettings, viewHandler } from '~/data'
+import { chartHandler, getLatestData, useChartCounts, useViewHandlerState, useViewSettings} from '~/data'
 import type { Column, View } from '~/data'
 
 // i think this would be the proper interface for a 2D plane chart, different one might need to be used later on
 export interface ChartConfig {
   id: string
-  viewId: string
   type: ChartType
   xValue: string
   yValue: string
@@ -47,23 +46,14 @@ function Select({ name, label, value, items, onChange }: {
   )
 }
 
-// renders one chart card, uses chart.id for its parrent to know which chart in the array was changed or removed
-export default function ChartCard({ chart, onChange, onRemove }: {
+// renders one chart card, uses chart.id for its parrent to know which chart in the array was changed or removed;
+// the view comes from the page (the top view buttons), not from the card itself
+export default function ChartCard({ chart, view, onChange, onRemove }: {
   chart: ChartConfig
+  view: View
   onChange: (id: string, next: ChartConfig) => void
   onRemove: (id: string) => void
 }) {
-  const { views, activeViewId } = useViewHandlerState(viewHandler)
-
-  let view: View = viewHandler.getActiveView()
-  let viewId = activeViewId
-  for (const v of views) {
-    if (v.getId() === chart.viewId) {
-      view = v
-      viewId = v.getId()
-      break
-    }
-  }
 
   const columns = useViewSettings(view).columns
   // The server counts participants per value, which only works for category (and band) columns.
@@ -108,11 +98,6 @@ export default function ChartCard({ chart, onChange, onRemove }: {
     onRemove(chart.id)
   }
 
-  // an entry per views
-  const viewItems: { value: string; label: string }[] = []
-  for (const v of views) {
-    viewItems.push({ value: v.getId(), label: v.getName() })
-  }
   // an entry per column
   const xItems: { value: string; label: string }[] = []
   for (const column of categoryColumns) {
@@ -125,7 +110,6 @@ export default function ChartCard({ chart, onChange, onRemove }: {
   return (
     <section className="grid content-start gap-2 bg-dashboard-surface p-3">
       <div className="flex items-center gap-2">
-        <Select name="viewId" label="View" value={viewId} items={viewItems} onChange={handleSelect} />
         <Select name="type" label="Chart type" value={chart.type} items={CHART_TYPES} onChange={handleSelect} />
         <button type="button" onClick={handleRemove} title="Remove chart" className="ml-auto cursor-pointer">
           <X className="size-[1em]" />
@@ -143,7 +127,6 @@ export default function ChartCard({ chart, onChange, onRemove }: {
     </section>
   )
 }
-
 // the selected chart type, drawn with the card's data
 function ChartView({ type, data, title }: { type: ChartType; data: ChartData; title: string }) {
   if (type === 'pie') {
