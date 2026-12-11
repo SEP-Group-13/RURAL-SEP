@@ -17,6 +17,56 @@ export function createUniqueKey(base: string, columns: Column[]): string {
   return `${base}${number}`
 }
 
+/**
+ * How the formula form shows a reference to `column`. Simulation columns have generated keys
+ * (simulation1, …), so they are shown by name instead; every other column keeps its key. A name that
+ * is also some column's key keeps showing the key, so a reference never means two columns.
+ */
+export function getFormulaReference(column: Column, columns: Column[]): string {
+  const label = column.label.trim()
+  const showLabel = column.source.kind === 'simulation' && !columns.some((other) => other.key === label)
+  return showLabel ? label : column.key
+}
+
+/**
+ * The column key a reference in the formula form stands for: a column key as it is, otherwise the
+ * key of the simulation column with that name (ignoring capitals, as names are unique that way).
+ * Unknown references are returned unchanged, so formula validation can report them.
+ */
+export function resolveFormulaReference(reference: string, columns: Column[]): string {
+  if (columns.some((column) => column.key === reference)) {
+    return reference
+  }
+  const wanted = reference.toLowerCase()
+  const simulation = columns.find(
+    (column) => column.source.kind === 'simulation' && column.label.trim().toLowerCase() === wanted,
+  )
+  return simulation?.key ?? reference
+}
+
+/** A stored formula as the formula form shows it: `[simulation1]` → `[Bone scan (mSv)]`. */
+export function toFormulaDisplay(expression: string, columns: Column[]): string {
+  return rewriteBracketedReferences(expression, (key) => {
+    const column = columns.find((c) => c.key === key)
+    return column === undefined ? key : getFormulaReference(column, columns)
+  })
+}
+
+/** A formula from the formula form as it is stored: `[Bone scan (mSv)]` → `[simulation1]`. */
+export function fromFormulaDisplay(expression: string, columns: Column[]): string {
+  return rewriteBracketedReferences(expression, (reference) => resolveFormulaReference(reference, columns))
+}
+
+/*
+ * Rewrites the text between [ and ], trimmed as the formula parser reads it, and leaves everything
+ * else as typed. Works on unfinished formulas too; column names cannot contain [ or ].
+ */
+function rewriteBracketedReferences(expression: string, rewrite: (reference: string) => string): string {
+  return expression.replace(/\[([^[\]]*)\]/g, (match, reference: string) =>
+    reference.trim() === '' ? match : `[${rewrite(reference.trim())}]`,
+  )
+}
+
 export function isLabelInUse(label: string, columns: Column[], exceptKey: string | null): boolean {
   const wanted = label.trim().toLowerCase()
   return columns.some((column) => column.key !== exceptKey && column.label.trim().toLowerCase() === wanted)

@@ -30,7 +30,14 @@ if (isFirstVisit) {
 }
 
 export { ApiError, getErrorMessage, isAbortError } from './api/ApiError'
-export { getCategoryOptions, isBandColumnEdited } from './columns/columnHelpers'
+export {
+  fromFormulaDisplay,
+  getCategoryOptions,
+  getFormulaReference,
+  isBandColumnEdited,
+  resolveFormulaReference,
+  toFormulaDisplay,
+} from './columns/columnHelpers'
 export { PREDEFINED_FORMULAS } from './columns/predefinedFormulas'
 export { getPresetBands } from './columns/presetBands'
 export { MAX_OPEN_VIEWS, PAGE_SIZE } from './config'

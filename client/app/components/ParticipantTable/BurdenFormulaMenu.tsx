@@ -1,6 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import Button from '~/components/Button/Button'
-import { PREDEFINED_FORMULAS, useViewSettings } from '~/data'
+import {
+  fromFormulaDisplay,
+  getFormulaReference,
+  PREDEFINED_FORMULAS,
+  resolveFormulaReference,
+  toFormulaDisplay,
+  useViewSettings,
+} from '~/data'
 import type { ActionResult, Column, PredefinedFormulaName, View } from '~/data'
 
 const PREDEFINED_NAMES = Object.keys(PREDEFINED_FORMULAS) as PredefinedFormulaName[]
@@ -32,7 +39,8 @@ function checkColumnReferences(expression: string, columns: Column[]): string | 
     if (name === '') {
       return 'There is an empty [] in the formula.'
     }
-    if (!columns.some((column) => column.key === name)) {
+    const key = resolveFormulaReference(name, columns)
+    if (!columns.some((column) => column.key === key)) {
       return `Column [${name}] does not exist in this view.`
     }
   }
@@ -108,7 +116,10 @@ export default function BurdenFormulaMenu({ view, column, onClose }: BurdenFormu
   const settings = useViewSettings(view)
   const [edited] = useState(() => toEditedFormula(column))
   const [name, setName] = useState(edited?.label ?? '')
-  const [expression, setExpression] = useState(edited?.expression ?? '')
+  // the form shows simulation columns by name; the view stores column keys
+  const [expression, setExpression] = useState(() =>
+    edited !== null ? toFormulaDisplay(edited.expression, settings.columns) : '',
+  )
   const [predefined, setPredefined] = useState<PredefinedFormulaName | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { textareaRef, insertAtCursor, trackCursor, resetCursor } = useCursorInsertion(expression, setExpression)
@@ -116,8 +127,8 @@ export default function BurdenFormulaMenu({ view, column, onClose }: BurdenFormu
   // a formula cannot use itself, so don't offer the edited column in the picker
   const numberColumns = settings.columns.filter((c) => c.dataType === 'number' && c.key !== edited?.key)
 
-  const insertColumn = (columnKey: string) => {
-    insertAtCursor(`[${columnKey}]`)
+  const insertColumn = (reference: string) => {
+    insertAtCursor(`[${reference}]`)
     setError(null)
   }
 
@@ -133,10 +144,11 @@ export default function BurdenFormulaMenu({ view, column, onClose }: BurdenFormu
   }
 
   const submit = () => {
+    const keyExpression = fromFormulaDisplay(expression, settings.columns)
     const result =
       edited !== null
-        ? view.updateFormulaColumn(edited.key, name, expression)
-        : addFormula(view, name, expression, predefined)
+        ? view.updateFormulaColumn(edited.key, name, keyExpression)
+        : addFormula(view, name, keyExpression, predefined)
     if (!result.ok) {
       setError(result.error)
       return
@@ -178,7 +190,11 @@ export default function BurdenFormulaMenu({ view, column, onClose }: BurdenFormu
         />
       </label>
 
-      <ColumnPicker columns={numberColumns} onPick={insertColumn} />
+      <ColumnPicker
+        columns={numberColumns}
+        referenceFor={(c) => getFormulaReference(c, settings.columns)}
+        onPick={insertColumn}
+      />
 
       {error !== null && <p className="text-sm text-red-400 mt-1">{error}</p>}
       <Button className="w-full mt-2" onClick={submit}>
@@ -216,7 +232,15 @@ function PredefinedFormulaSelect({
   )
 }
 
-function ColumnPicker({ columns, onPick }: { columns: Column[]; onPick: (columnKey: string) => void }) {
+function ColumnPicker({
+  columns,
+  referenceFor,
+  onPick,
+}: {
+  columns: Column[]
+  referenceFor: (column: Column) => string
+  onPick: (reference: string) => void
+}) {
   return (
     <>
       <p className="text-sm">Columns</p>
@@ -225,10 +249,10 @@ function ColumnPicker({ columns, onPick }: { columns: Column[]; onPick: (columnK
           <button
             key={column.key}
             type="button"
-            title={`Insert [${column.key}]`}
+            title={`Insert [${referenceFor(column)}]`}
             className="block w-full px-2 py-0.5 text-sm text-left truncate rounded cursor-pointer hover:bg-dashboard-surface"
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onPick(column.key)}
+            onClick={() => onPick(referenceFor(column))}
           >
             {column.label}
           </button>

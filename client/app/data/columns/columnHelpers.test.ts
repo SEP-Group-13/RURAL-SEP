@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Column, ColumnSource } from '../types/column'
 import { createDefaultColumns } from './defaultColumns'
-import { createUniqueKey, getLabelProblem } from './columnHelpers'
+import {
+  createUniqueKey,
+  fromFormulaDisplay,
+  getFormulaReference,
+  getLabelProblem,
+  resolveFormulaReference,
+  toFormulaDisplay,
+} from './columnHelpers'
 
-function column(key: string, source: ColumnSource): Column {
-  return { key, label: key, dataType: 'number', group: 'Simulations', visible: true, removable: true, source }
+function column(key: string, source: ColumnSource, label = key): Column {
+  return { key, label, dataType: 'number', group: 'Simulations', visible: true, removable: true, source }
 }
 
 describe('createUniqueKey', () => {
@@ -28,6 +35,44 @@ describe('createUniqueKey', () => {
     const columns = [column('simulation2', { kind: 'simulation', value: 5 })]
 
     expect(createUniqueKey('simulation', columns)).toBe('simulation1')
+  })
+})
+
+describe('formula references', () => {
+  const radiation = column('radiationBurden', { kind: 'yearly', metric: 'radiationMsv' }, 'Radiation burden (mSv)')
+  const boneScan = column('simulation1', { kind: 'simulation', value: 5 }, 'Bone scan (mSv)')
+  const columns = [radiation, boneScan]
+
+  it('shows a simulation column by name and other columns by key', () => {
+    expect(getFormulaReference(boneScan, columns)).toBe('Bone scan (mSv)')
+    expect(getFormulaReference(radiation, columns)).toBe('radiationBurden')
+  })
+
+  it('keeps the key of a simulation whose name is another column key', () => {
+    const clash = column('simulation2', { kind: 'simulation', value: 1 }, 'radiationBurden')
+
+    expect(getFormulaReference(clash, [...columns, clash])).toBe('simulation2')
+  })
+
+  it('resolves a key, a simulation name ignoring capitals, and leaves unknown references', () => {
+    expect(resolveFormulaReference('radiationBurden', columns)).toBe('radiationBurden')
+    expect(resolveFormulaReference('simulation1', columns)).toBe('simulation1')
+    expect(resolveFormulaReference('bone SCAN (msv)', columns)).toBe('simulation1')
+    expect(resolveFormulaReference('Radiation burden (mSv)', columns)).toBe('Radiation burden (mSv)')
+    expect(resolveFormulaReference('missing', columns)).toBe('missing')
+  })
+
+  it('converts a stored formula to the form and back', () => {
+    const stored = '[radiationBurden] + [simulation1] * 2'
+    const shown = '[radiationBurden] + [Bone scan (mSv)] * 2'
+
+    expect(toFormulaDisplay(stored, columns)).toBe(shown)
+    expect(fromFormulaDisplay(shown, columns)).toBe(stored)
+  })
+
+  it('leaves the rest of an unfinished formula as typed', () => {
+    expect(fromFormulaDisplay('( [ Bone scan (mSv) ] +  [', columns)).toBe('( [simulation1] +  [')
+    expect(fromFormulaDisplay('[] + [missing]', columns)).toBe('[] + [missing]')
   })
 })
 
