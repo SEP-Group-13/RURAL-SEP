@@ -20,7 +20,7 @@ export default function DataUpload() {
         type="button"
         role="tab"
         aria-selected={tab === activeTab}
-        className={`py-1 px-2 rounded-t cursor-pointer hover:bg-sidebar-surface ${tab === activeTab ? 'bg-sidebar-surface' : ''}`}
+        className={`py-1 px-3 rounded-t cursor-pointer hover:bg-sidebar-surface ${tab === activeTab ? 'bg-sidebar-surface' : ''}`}
         onClick={() => setActiveTab(tab)}
       >
         {tab}
@@ -28,11 +28,12 @@ export default function DataUpload() {
     )
   }
 
-  // content-start keeps the regions at their natural height on tall screens.
   return (
-    <div className="p-4 grid content-start gap-4">
-      <div role="tablist" className="flex gap-1 border-b-2 border-sidebar-surface">{tabs}</div>
-      {activeTab === 'Schemas' ? <SchemasTab /> : <UploadTab />}
+    <div className="p-3 grid content-start gap-4">
+      <div role="tablist" className="flex border-b-2 border-sidebar-surface">{tabs}</div>
+      {/* Both stay mounted, so switching tabs keeps the import in progress. */}
+      <div hidden={activeTab !== 'Upload CSV'}><UploadTab /></div>
+      <div hidden={activeTab !== 'Schemas'}><SchemasTab /></div>
     </div>
   )
 }

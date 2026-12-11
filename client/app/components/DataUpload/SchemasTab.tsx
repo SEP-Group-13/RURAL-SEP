@@ -6,9 +6,9 @@ export default function SchemasTab() {
   return (
     <div role="tabpanel" className="grid gap-4">
       <Region title="Schema list">
-        <Region title="Schema name" collapsible>
+        <Region title="Schema name" nested collapsible>
           <p>Participant ID column: -</p>
-          <PlaceholderTable columns={['Column', 'Data type']} />
+          <PlaceholderTable columns={['Column', 'Data type']} empty="No columns to show" />
         </Region>
       </Region>
     </div>
