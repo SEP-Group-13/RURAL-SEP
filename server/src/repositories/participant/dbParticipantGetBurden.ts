@@ -10,11 +10,12 @@ type BurdenYearRow = Omit<BurdenSummary, 'contactFrequency' | 'participation'> &
  * Burden per calendar year (ascending) and over all years, in the spec's ParticipantBurden shape.
  * Returns empty results for an unknown participant: use dbParticipantExists for the 404.
  *
- * Counting rules (same as the client mock in client/app/mocks/data/mockServer.ts):
+ * Counting rules (as the client mock in client/app/mocks/data/mockServer.ts, except the core exam):
  * - Time and radiation count completed activities only: in-person procedures and on-site surveys
  * - Radiation comes from completed DEXA scans only
- * - coreExamCompleted is 1 for a year with any completed core exam (Body Measures, Blood Pressure
- *   or a survey), else 0
+ * - The core exam is Body Measures and Blood Pressure. coreExamCompleted is 1 in the year the
+ *   participant completed the later of the two, and only if they completed both; else 0.
+ *   So it is at most 1 over all years
  * - additionalStudies counts the different additional studies (DEXA Scan, Liver Ultrasound) completed
  * - Emails count in the year they were delivered (email_send has no date), SMS in the year sent
  * - Years are UTC calendar years
@@ -41,7 +42,7 @@ export const dbParticipantGetBurden = async (participantId: string): Promise<Par
 
        UNION ALL
 
-       -- On-site surveys (always completed, always core)
+       -- On-site surveys (always completed; count for time, not for the core exam)
        SELECT EXTRACT(YEAR FROM sv.start_tm)::int,
               COALESCE(sv.survey, 'Survey'),
               false,
@@ -54,10 +55,18 @@ export const dbParticipantGetBurden = async (participantId: string): Promise<Par
        SELECT year,
               ROUND(SUM(minutes), 1)::float8   AS time_minutes,
               ROUND(SUM(radiation), 2)::float8 AS radiation_msv,
-              BOOL_OR(NOT is_additional)::int  AS core_exam_completed,
               (COUNT(DISTINCT exam_element) FILTER (WHERE is_additional))::int AS additional_studies
          FROM activities
         GROUP BY year
+     ),
+     -- The year the core exam was finished; no row when a core procedure was not completed.
+     -- Each procedure happens at most once per participant (UNIQUE in inperson_burden_events)
+     core_exam AS (
+       SELECT EXTRACT(YEAR FROM MAX(start_datetime))::int AS year
+         FROM inperson_burden_events
+        WHERE participant_identifier = $1
+          AND procedure_name IN ('Body Measures', 'Blood Pressure')
+       HAVING COUNT(*) FILTER (WHERE completion_status = 'Completed') = 2
      ),
      time_by_element AS (
        SELECT year,
@@ -95,10 +104,11 @@ export const dbParticipantGetBurden = async (participantId: string): Promise<Par
             COALESCE(a.radiation_msv, 0)       AS "radiationMsv",
             COALESCE(e.sent, 0)                AS "emailsSent",
             COALESCE(s.sent, 0)                AS "smsSent",
-            COALESCE(a.core_exam_completed, 0) AS "coreExamCompleted",
+            (c.year IS NOT NULL)::int          AS "coreExamCompleted",
             COALESCE(a.additional_studies, 0)  AS "additionalStudies"
        FROM years y
        LEFT JOIN activity_totals a ON a.year = y.year
+       LEFT JOIN core_exam c       ON c.year = y.year
        LEFT JOIN time_by_element t ON t.year = y.year
        LEFT JOIN emails e          ON e.year = y.year
        LEFT JOIN sms s             ON s.year = y.year
