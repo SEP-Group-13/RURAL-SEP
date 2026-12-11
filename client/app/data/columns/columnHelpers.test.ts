@@ -10,10 +10,15 @@ import {
   toFormulaDisplay,
 } from './columnHelpers'
 
+/**
+ * A numeric column with the given key and source. The label defaults to the key, which is enough
+ * for tests that only look at keys.
+ */
 function column(key: string, source: ColumnSource, label = key): Column {
   return { key, label, dataType: 'number', group: 'Simulations', visible: true, removable: true, source }
 }
 
+// New simulation, formula and band columns get keys such as simulation1, simulation2, ...
 describe('createUniqueKey', () => {
   it('starts at 1', () => {
     expect(createUniqueKey('simulation', [])).toBe('simulation1')
@@ -26,18 +31,24 @@ describe('createUniqueKey', () => {
   })
 
   it('skips keys a formula refers to, also when that column was removed', () => {
+    // simulation1 and simulation2 are gone, but the formula still names them
     const columns = [column('formula1', { kind: 'formula', expression: '[simulation1] + [simulation2]' })]
 
     expect(createUniqueKey('simulation', columns)).toBe('simulation3')
   })
 
   it('reuses the key of a removed column that nothing refers to', () => {
+    // simulation1 was removed and no formula uses it, so it is free again
     const columns = [column('simulation2', { kind: 'simulation', value: 5 })]
 
     expect(createUniqueKey('simulation', columns)).toBe('simulation1')
   })
 })
 
+/*
+ * The formula form shows simulation columns by name and every other column by key, while the view
+ * stores keys only. These tests cover both directions of that conversion.
+ */
 describe('formula references', () => {
   const radiation = column('radiationBurden', { kind: 'yearly', metric: 'radiationMsv' }, 'Radiation burden (mSv)')
   const boneScan = column('simulation1', { kind: 'simulation', value: 5 }, 'Bone scan (mSv)')
@@ -49,6 +60,7 @@ describe('formula references', () => {
   })
 
   it('keeps the key of a simulation whose name is another column key', () => {
+    // showing [radiationBurden] for this simulation would read as the radiation burden column
     const clash = column('simulation2', { kind: 'simulation', value: 1 }, 'radiationBurden')
 
     expect(getFormulaReference(clash, [...columns, clash])).toBe('simulation2')
@@ -58,6 +70,7 @@ describe('formula references', () => {
     expect(resolveFormulaReference('radiationBurden', columns)).toBe('radiationBurden')
     expect(resolveFormulaReference('simulation1', columns)).toBe('simulation1')
     expect(resolveFormulaReference('bone SCAN (msv)', columns)).toBe('simulation1')
+    // only simulation names are resolved; other columns are referred to by key
     expect(resolveFormulaReference('Radiation burden (mSv)', columns)).toBe('Radiation burden (mSv)')
     expect(resolveFormulaReference('missing', columns)).toBe('missing')
   })
@@ -71,12 +84,16 @@ describe('formula references', () => {
   })
 
   it('leaves the rest of an unfinished formula as typed', () => {
+    // the user may still be typing: spacing and the unclosed [ stay for the validation to report
     expect(fromFormulaDisplay('( [ Bone scan (mSv) ] +  [', columns)).toBe('( [simulation1] +  [')
+    // empty and unknown references are left alone, so the error message names what the user typed
     expect(fromFormulaDisplay('[] + [missing]', columns)).toBe('[] + [missing]')
   })
 })
 
+// Checks the names users give to new or renamed columns.
 describe('getLabelProblem', () => {
+  // the default view's columns, e.g. Age and Radiation burden (mSv)
   const columns = createDefaultColumns()
 
   it('accepts a new name', () => {
@@ -115,6 +132,7 @@ describe('getLabelProblem', () => {
     expect(getLabelProblem('Sex band', columns, null)).toBeNull() // Sex is not numeric, so it never gets bands
   })
 
+  // 'age' is passed as ownKey: the band column being added belongs to Age.
   it('lets a new band column take the band name of its own source column', () => {
     expect(getLabelProblem('Age band', columns, 'age')).toBeNull()
   })

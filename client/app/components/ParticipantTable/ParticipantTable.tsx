@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Button from '~/components/Button/Button'
 import { bandCellKey, getLatestData, useViewPage, useViewSettings } from '~/data'
-import type { ActionResult, Column, SortRule, View, ViewRow, ViewSettings } from '~/data'
+import type { ActionResult, Column, RowPage, SortRule, View, ViewRow, ViewSettings } from '~/data'
 import BurgerMenu from './BurgerMenu'
 import type { BurgerMenuTab, MenuPosition } from './BurgerMenu'
 import ColumnPicker from './ColumnPicker'
@@ -23,6 +23,10 @@ interface DisplayColumn {
   title: string
 }
 
+/**
+ * The columns as shown on screen. `bandYears` comes with each page and says which years every band
+ * column has; until the first page arrives, a band column is shown once.
+ */
 function toDisplayColumns(columns: Column[], bandYears: Record<string, number[]> | undefined): DisplayColumn[] {
   return columns.flatMap((column) => {
     const years = column.source.kind === 'band' ? bandYears?.[column.key] : undefined
@@ -36,6 +40,10 @@ function toDisplayColumns(columns: Column[], bandYears: Record<string, number[]>
   })
 }
 
+/**
+ * The participants of a view, one page at a time, with the toolbar above and paging below.
+ * Clicking a header sorts by that column; its burger icon opens the column's menu.
+ */
 export default function ParticipantTable({ view }: { view: View }) {
   const [showColumnPicker, setShowColumnPicker] = useState(false)
   const settings = useViewSettings(view)
@@ -47,16 +55,20 @@ export default function ParticipantTable({ view }: { view: View }) {
   const pageNumber = paging.settings === settings ? paging.pageNumber : 1
   const setPageNumber = (next: number) => setPaging({ settings, pageNumber: next })
 
+  // Fetches again only when the query sent to the server or the page number changes.
   const { state, retry } = useViewPage(view, pageNumber)
 
+  // While a new page loads, the previous one stays on screen (dimmed) instead of the table emptying.
   const page = getLatestData(state)
   const columns = toDisplayColumns(
     settings.columns.filter((column) => column.visible),
     page?.bandYears,
   )
+  // The header and every row share one grid template, so the columns line up.
   const gridTemplateColumns = columns.map((c) => getColumnWidth(c.column)).join(' ')
   const loading = state.status === 'loading'
 
+  // A failed load replaces the whole table, with a way to try again.
   if (state.status === 'error') {
     return (
       <div className="flex items-center gap-3">
@@ -68,6 +80,7 @@ export default function ParticipantTable({ view }: { view: View }) {
 
   return (
     <div className="p-3">
+      {/* Toolbar: show or hide columns, and add formula or simulation columns. */}
       <div className="flex items-center gap-2 mb-3">
         <Button onClick={() => setShowColumnPicker(!showColumnPicker)}>
           {showColumnPicker ? 'Hide columns' : 'Columns'}
@@ -85,6 +98,7 @@ export default function ParticipantTable({ view }: { view: View }) {
 
       <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
         <div className="min-w-fit">
+          {/* Header row: one cell per display column, so a band column has one per year. */}
           <div
             className="grid gap-2 px-3 py-2 font-semibold bg-sidebar-surface rounded-t"
             style={{ gridTemplateColumns }}>
@@ -99,6 +113,7 @@ export default function ParticipantTable({ view }: { view: View }) {
               />
             ))}
           </div>
+          {/* page is null only before the first page of this table has loaded. */}
           {page === null && <p className="px-3 py-2">Loading…</p>}
           {page?.rows.length === 0 && <p className="px-3 py-2">No participants in this view.</p>}
           {page?.rows.map((row) => (
@@ -112,17 +127,27 @@ export default function ParticipantTable({ view }: { view: View }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-3 mt-3">
-        <Button disabled={!page || page.pageNumber <= 1} onClick={() => page && setPageNumber(page.pageNumber - 1)}>
-          Previous
-        </Button>
-        <span>
-          Page {page?.pageNumber ?? 1} of {page?.totalPages ?? 1} · {page?.totalRows ?? 0} participants
-        </span>
-        <Button
-          disabled={!page || page.pageNumber >= page.totalPages}
-          onClick={() => page && setPageNumber(page.pageNumber + 1)}>Next</Button>
-      </div>
+      <Pagination page={page} onPageChange={setPageNumber} />
+    </div>
+  )
+}
+
+/**
+ * Previous/Next buttons and the page count below the table. Both buttons are disabled until the
+ * first page has loaded, and at the first and last page.
+ */
+function Pagination({ page, onPageChange }: { page: RowPage | null; onPageChange: (pageNumber: number) => void }) {
+  return (
+    <div className="flex items-center gap-3 mt-3">
+      <Button disabled={!page || page.pageNumber <= 1} onClick={() => page && onPageChange(page.pageNumber - 1)}>
+        Previous
+      </Button>
+      <span>
+        Page {page?.pageNumber ?? 1} of {page?.totalPages ?? 1} · {page?.totalRows ?? 0} participants
+      </span>
+      <Button
+        disabled={!page || page.pageNumber >= page.totalPages}
+        onClick={() => page && onPageChange(page.pageNumber + 1)}>Next</Button>
     </div>
   )
 }
@@ -209,6 +234,10 @@ function simulationMenuTabs(view: View): BurgerMenuTab[] {
   ]
 }
 
+/**
+ * One column header: the title (click to sort) with an f for formulas or an S for simulations, a sort
+ * arrow, and the burger icon that opens the column's menu where it was clicked.
+ */
 function HeaderCell({
   view,
   column,
@@ -223,9 +252,12 @@ function HeaderCell({
   // Shows the outcome of this column's menu actions above the table.
   onResult: (result: ActionResult) => void
 }) {
+  // where the column menu is open, or null when it is closed
   const [burger, setBurger] = useState<MenuPosition | null>(null)
+  // this column's sort direction, or null when the view is sorted by another column or not at all
   const direction = sort?.columnKey === column.key ? sort.direction : null
 
+  // Each click moves on: not sorted → ascending → descending → not sorted.
   const changeSort = () => {
     if (direction === null) {
       view.setSort(column.key, 'asc')
@@ -267,6 +299,10 @@ function HeaderCell({
   )
 }
 
+/**
+ * One participant's row. The participant ID links to their details page; every other cell is
+ * formatted for display by formatCell.
+ */
 function ParticipantRow({
   row,
   columns,
@@ -280,6 +316,7 @@ function ParticipantRow({
     <div className="grid gap-2 px-3 py-2 border-b border-sidebar-surface" style={{ gridTemplateColumns }}>
       {columns.map((display) => (
         <span key={display.key} className="truncate">
+          {/* The ID is encoded, as it ends up in the URL path. */}
           {display.key === 'participantId' ? (
             <Link to={`/participants/${encodeURIComponent(row.participantId)}`} className='hover:text-blue-500'>
             {formatCell(row.cells[display.cellKey])}

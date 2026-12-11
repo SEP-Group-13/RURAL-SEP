@@ -10,7 +10,7 @@ import { validateFilter } from '../pipeline/filters'
 import { validateFormula } from '../pipeline/formula'
 import type { RowSource } from '../rowSources/RowSource'
 import type { Band, PresetBandName } from '../types/band'
-import type { Column } from '../types/column'
+import type { BandSource, Column } from '../types/column'
 import type { Filter } from '../types/filter'
 import { failure, success } from '../types/result'
 import type { ActionResult } from '../types/result'
@@ -289,13 +289,11 @@ export class View {
     if (bandError !== null) {
       return failure(bandError)
     }
-    const column = createBandColumn(
-      createUniqueKey(`${sourceColumnKey}Band`, this.settings.columns),
-      label,
+    const column = createBandColumn(createUniqueKey(`${sourceColumnKey}Band`, this.settings.columns), label, {
       sourceColumnKey,
-      cleanBands(bands),
-      null,
-    )
+      bands: cleanBands(bands),
+      presetName: null,
+    })
     this.update({ columns: [...this.settings.columns, column] })
     return success()
   }
@@ -464,7 +462,11 @@ export class View {
     // The band column goes right after the formula it belongs to.
     if (presetBands !== null) {
       newColumns.push(
-        createBandColumn(`${key}Band`, `${label.trim()} band`, key, getPresetBands(presetBands), presetBands),
+        createBandColumn(`${key}Band`, `${label.trim()} band`, {
+          sourceColumnKey: key,
+          bands: getPresetBands(presetBands),
+          presetName: presetBands,
+        }),
       )
     }
     this.update({ columns: [...this.settings.columns, ...newColumns] })
@@ -480,13 +482,7 @@ export class View {
 }
 
 /** Builds a band column for the given source column and ranges. */
-function createBandColumn(
-  key: string,
-  label: string,
-  sourceColumnKey: string,
-  bands: Band[],
-  presetName: PresetBandName | null,
-): Column {
+function createBandColumn(key: string, label: string, band: Omit<BandSource, 'kind'>): Column {
   return {
     key,
     label,
@@ -494,7 +490,7 @@ function createBandColumn(
     group: 'Bands',
     visible: true,
     removable: true,
-    source: { kind: 'band', sourceColumnKey, bands, presetName },
+    source: { kind: 'band', ...band },
   }
 }
 

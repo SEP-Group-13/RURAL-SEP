@@ -20,12 +20,14 @@ function createView() {
   return view
 }
 
+/** Renders the form for `view`; with `column` it edits that formula. Returns the onClose spy. */
 function renderMenu(view: View, column?: Column) {
   const onClose = vi.fn()
   render(<BurdenFormulaMenu view={view} column={column} onClose={onClose} />)
   return onClose
 }
 
+/** The column with the given label, to check what the form stored. */
 const formulaOf = (view: View, label: string) => view.getSettings().columns.find((column) => column.label === label)
 
 describe('BurdenFormulaMenu', () => {
@@ -39,10 +41,12 @@ describe('BurdenFormulaMenu', () => {
     await user.type(screen.getByLabelText('Formula'), ' + ')
     await user.click(screen.getByRole('button', { name: 'Bone scan (mSv)' }))
 
+    // the user sees the simulation's name in the formula field
     expect(screen.getByLabelText<HTMLTextAreaElement>('Formula').value).toBe('[radiationBurden] + [Bone scan (mSv)]')
 
     await user.click(screen.getByRole('button', { name: 'Add formula' }))
 
+    // ...but the view stores the key, so renaming the simulation later keeps the formula working
     expect(formulaOf(view, 'Total')?.source).toEqual({
       kind: 'formula',
       expression: '[radiationBurden] + [simulation1]',
@@ -56,6 +60,7 @@ describe('BurdenFormulaMenu', () => {
     const user = userEvent.setup()
 
     await user.type(screen.getByLabelText('Name'), 'Double scan')
+    // user-event reads [ as the start of a key name; [[ types a literal [
     await user.type(screen.getByLabelText('Formula'), '[[bone SCAN (msv)] * 2')
     await user.click(screen.getByRole('button', { name: 'Add formula' }))
 
@@ -65,6 +70,7 @@ describe('BurdenFormulaMenu', () => {
   it('shows the simulation name when editing a formula, and keeps the key when saving', async () => {
     const view = createView()
     view.addFormulaColumn('Total', '[radiationBurden] + [simulation1]')
+    // the formula is stored with the key, as a saved view would have it
     renderMenu(view, formulaOf(view, 'Total'))
 
     expect(screen.getByLabelText<HTMLTextAreaElement>('Formula').value).toBe('[radiationBurden] + [Bone scan (mSv)]')
