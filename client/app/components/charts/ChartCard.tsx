@@ -4,7 +4,7 @@ import BarLineChart from '~/components/charts/BarLineChart'
 import type { ChartData, ChartType } from '~/components/charts/chartUtils'
 import { COUNT_COLUMN_KEY, countsToChartData, resolveXColumn } from '~/components/charts/chartUtils'
 import PieChart from '~/components/charts/PieChart'
-import { chartHandler, getLatestData, useChartCounts, useViewHandlerState, useViewSettings} from '~/data'
+import { chartHandler, getLatestData, useChartCounts, useViewSettings } from '~/data'
 import type { Column, View } from '~/data'
 
 // i think this would be the proper interface for a 2D plane chart, different one might need to be used later on
