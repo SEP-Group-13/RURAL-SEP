@@ -16,6 +16,7 @@ export function createDefaultViewSettings(name: string): ViewSettings {
         sort: null,
         selectedYears: "all",
         excludedIds: [],
+        charts: [],
     };
 }
 
@@ -54,6 +55,13 @@ export function looksLikeViewSettings(value: unknown): value is ViewSettings {
             Array.isArray(settings.selectedYears)) &&
         (settings.sort === null || typeof settings.sort === "object")
     );
+}
+
+export function normalizeViewSettings(settings: ViewSettings): ViewSettings {
+    if (Array.isArray(settings.charts)) {
+        return settings;
+    }
+    return { ...settings, charts: [] };
 }
 
 export function makeUniqueName(name: string, usedNames: string[]): string {

@@ -15,7 +15,7 @@ import type { Filter } from '../types/filter'
 import { failure, success } from '../types/result'
 import type { ActionResult } from '../types/result'
 import type { RowPage } from '../types/rows'
-import type { SortDirection, SortRule, ViewQuery, ViewSettings, YearSelection } from '../types/view'
+import type { SortDirection, SortRule, ViewChart, ViewQuery, ViewSettings, YearSelection } from '../types/view'
 import { getQueryFromSettings } from './viewSettings'
 
 // The participant ID column is always shown and always comes first.
@@ -95,7 +95,15 @@ export class View {
     return this.settings.excludedIds
   }
 
-  /** The settings that decide which rows the server returns. */
+  /** The charts shown on the visualization page, part of this view's settings. */
+  getCharts(): ViewChart[] {
+    return this.settings.charts
+  }
+
+  setCharts(charts: ViewChart[]): void {
+    this.update({ charts })
+  }
+
   toQuery(): ViewQuery {
     return getQueryFromSettings(this.settings)
   }
