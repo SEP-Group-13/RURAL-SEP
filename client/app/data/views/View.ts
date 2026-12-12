@@ -14,7 +14,7 @@ import type { Filter } from '../types/filter'
 import { failure, success } from '../types/result'
 import type { ActionResult } from '../types/result'
 import type { RowPage } from '../types/rows'
-import type { SortDirection, SortRule, ViewQuery, ViewSettings, YearSelection } from '../types/view'
+import type { SortDirection, SortRule, ViewChart, ViewQuery, ViewSettings, YearSelection } from '../types/view'
 import { getQueryFromSettings } from './viewSettings'
 
 const ID_COLUMN_KEY = 'participantId'
@@ -73,6 +73,15 @@ export class View {
 
   getExcludedIds(): string[] {
     return this.settings.excludedIds
+  }
+
+  /** The charts shown on the visualization page, part of this view's settings. */
+  getCharts(): ViewChart[] {
+    return this.settings.charts
+  }
+
+  setCharts(charts: ViewChart[]): void {
+    this.update({ charts })
   }
 
   toQuery(): ViewQuery {
