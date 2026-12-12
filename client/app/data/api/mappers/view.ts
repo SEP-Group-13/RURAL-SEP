@@ -2,6 +2,7 @@ import type { Column } from '../../types/column'
 import type { Filter } from '../../types/filter'
 import type { ViewQuery } from '../../types/view'
 import type { ApiFilter, ApiView, QueryParticipantsRequest } from '../apiTypes'
+import { withoutBrokenColumns } from './computable'
 import { rewriteFormulaReferences } from './formula'
 import { MappingError } from './MappingError'
 
@@ -121,8 +122,13 @@ export interface ParticipantQuery {
   names: ColumnNames
 }
 
-/** The request for one page of the participant table. Only visible columns are requested. */
-export function toQueryParticipantsRequest(query: ViewQuery, pageNumber: number, pageSize: number): ParticipantQuery {
+/** The request for one page of the participant table. Only visible columns that can be computed are requested. */
+export function toQueryParticipantsRequest(
+  viewQuery: ViewQuery,
+  pageNumber: number,
+  pageSize: number,
+): ParticipantQuery {
+  const query = withoutBrokenColumns(viewQuery)
   const names = new ColumnNames(query.columns)
 
   const columns = query.columns.filter((column) => column.visible).map((column) => names.nameOf(column.key))
