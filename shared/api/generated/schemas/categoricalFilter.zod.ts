@@ -17,12 +17,13 @@
 import * as zod from 'zod';
 import { ColumnName } from './columnName.zod';
 
+export const categoricalFilterValuesMin = 1;
 
 
 
 export const CategoricalFilter = zod.object({
   "column": ColumnName,
-  "values": zod.array(zod.string()).min(1)
+  "values": zod.array(zod.string()).min(categoricalFilterValuesMin)
 });
 
 export type CategoricalFilter = zod.input<typeof CategoricalFilter>;
