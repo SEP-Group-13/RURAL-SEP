@@ -13,6 +13,10 @@ export const errorHandler = (err: unknown, req: Request, res: Response, _next: N
   if (err instanceof ValidationError) return unprocessableContent(res)
   if (err instanceof DatabaseError) return databaseError(res)
   if (err instanceof DataUnvailableError) return serviceUnavailable(res)
+  const code = (err as { code?: unknown } | null)?.code
+  if (typeof code === 'string' && /^(08|57P0|53300$|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND)/.test(code)) return serviceUnavailable(res)
+  if (err instanceof Error && err.message.startsWith('Connection terminated')) return serviceUnavailable(res)
+  if (err instanceof SyntaxError && 'type' in err && err.type === 'entity.parse.failed') return badRequest(res, 'The request body is not valid JSON.')
 
   if (err instanceof BadRequestError || err instanceof DomainError) {
     console.error(`[Unhandled DomainError] ${err.name}: ${err.message}`)

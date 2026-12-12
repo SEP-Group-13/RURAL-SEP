@@ -89,7 +89,7 @@ export const getParticipantsSearchQueryLimitMax = 250;
 
 export const GetParticipantsSearchQueryParams = zod.object({
   "query": zod.string().min(getParticipantsSearchQueryQueryMin),
-  "limit": zod.int().min(getParticipantsSearchQueryLimitMin).max(getParticipantsSearchQueryLimitMax).default(getParticipantsSearchQueryLimitDefault)
+  "limit": zod.coerce.number().int().min(getParticipantsSearchQueryLimitMin).max(getParticipantsSearchQueryLimitMax).default(getParticipantsSearchQueryLimitDefault)
 })
 
 export type GetParticipantsSearchQueryParams = zod.input<typeof GetParticipantsSearchQueryParams>;
