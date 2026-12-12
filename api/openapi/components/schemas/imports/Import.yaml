@@ -1,0 +1,24 @@
+title: Import
+type: object
+required:
+  - importId
+  - fileName
+  - schema
+  - importedAt
+  - ipAddress
+  - recordCount
+properties:
+  importId:
+    type: string
+  fileName:
+    type: string
+  schema:
+    type: string
+  importedAt:
+    type: string
+    format: date-time
+  ipAddress:
+    type: string
+  recordCount:
+    type: integer
+    minimum: 0

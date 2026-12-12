@@ -1,0 +1,19 @@
+get:
+  operationId: listImportSchemas
+  tags:
+    - Imports
+  summary: List the schemas a file can be imported with
+  x-urd:
+    - URF 5.6
+    - URF 5.16
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/imports/ImportSchemaList.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '503':
+      $ref: ../components/responses/DataUnavailable.yaml

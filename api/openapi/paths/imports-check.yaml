@@ -1,0 +1,37 @@
+post:
+  operationId: postImportsCheck
+  tags:
+    - Imports
+  summary: Check a CSV file without importing it
+  description: Step 1 of an import. Stores nothing.
+  x-urd:
+    - URF 1.8
+    - URF 5.6
+    - URF 5.7
+    - URF 5.8
+    - URF 5.9
+    - URF 5.11
+    - URF 5.18
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/imports/ImportRequest.yaml
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/imports/ImportCheck.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '413':
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    '422':
+      $ref: ../components/responses/UnprocessableImport.yaml
+    '503':
+      $ref: ../components/responses/DataUnavailable.yaml

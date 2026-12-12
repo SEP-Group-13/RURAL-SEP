@@ -24,6 +24,11 @@ import {
   CountChartResponse,
   HistogramRequest,
   HistogramResponse,
+  ImportCheck,
+  ImportFileList,
+  ImportRequest,
+  ImportResult,
+  ImportSchemaList,
   Meta,
   Participant,
   ParticipantBurden,
@@ -173,3 +178,69 @@ export const PostChartsHistogramResponse = HistogramResponse
 
 export type PostChartsHistogramResponse = zod.input<typeof PostChartsHistogramResponse>;
 export type PostChartsHistogramResponseOutput = zod.output<typeof PostChartsHistogramResponse>;
+
+
+/**
+ * @summary List the schemas a file can be imported with
+ */
+export const ListImportSchemasResponse = ImportSchemaList
+
+export type ListImportSchemasResponse = zod.input<typeof ListImportSchemasResponse>;
+export type ListImportSchemasResponseOutput = zod.output<typeof ListImportSchemasResponse>;
+
+
+/**
+ * @summary List the imported files
+ */
+export const GetImportsFilesResponse = ImportFileList
+
+export type GetImportsFilesResponse = zod.input<typeof GetImportsFilesResponse>;
+export type GetImportsFilesResponseOutput = zod.output<typeof GetImportsFilesResponse>;
+
+
+/**
+ * Step 1 of an import. Stores nothing.
+ * @summary Check a CSV file without importing it
+ */
+export const PostImportsCheckBody = ImportRequest
+
+export type PostImportsCheckBody = zod.input<typeof PostImportsCheckBody>;
+export type PostImportsCheckBodyOutput = zod.output<typeof PostImportsCheckBody>;
+
+export const PostImportsCheckResponse = ImportCheck
+
+export type PostImportsCheckResponse = zod.input<typeof PostImportsCheckResponse>;
+export type PostImportsCheckResponseOutput = zod.output<typeof PostImportsCheckResponse>;
+
+
+/**
+ * Step 2 of an import. Takes the same body as `checkImport`, checks the file and stores the
+ * accepted rows. Rows that fail, duplicate rows and, when left out, unlinked rows are not stored.
+ * @summary Check a CSV file and import it
+ */
+export const PostImportsCreateBody = ImportRequest
+
+export type PostImportsCreateBody = zod.input<typeof PostImportsCreateBody>;
+export type PostImportsCreateBodyOutput = zod.output<typeof PostImportsCreateBody>;
+
+export const PostImportsCreateResponse = ImportResult
+
+export type PostImportsCreateResponse = zod.input<typeof PostImportsCreateResponse>;
+export type PostImportsCreateResponseOutput = zod.output<typeof PostImportsCreateResponse>;
+
+
+/**
+ * Participants that the file added are removed too.
+ * @summary Remove an imported file and all its records
+ */
+export const GetImportsDeleteImportIdParams = zod.object({
+  "importId": zod.string()
+})
+
+export type GetImportsDeleteImportIdParams = zod.input<typeof GetImportsDeleteImportIdParams>;
+export type GetImportsDeleteImportIdParamsOutput = zod.output<typeof GetImportsDeleteImportIdParams>;
+
+export const GetImportsDeleteImportIdResponse = zod.void()
+
+export type GetImportsDeleteImportIdResponse = zod.input<typeof GetImportsDeleteImportIdResponse>;
+export type GetImportsDeleteImportIdResponseOutput = zod.output<typeof GetImportsDeleteImportIdResponse>;

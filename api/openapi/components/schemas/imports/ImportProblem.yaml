@@ -1,0 +1,16 @@
+title: ImportProblem
+description: Problem details of a rejected file. The column lists are present for a schema mismatch only.
+allOf:
+  - $ref: ../common/Problem.yaml
+  - type: object
+    properties:
+      missingColumns:
+        type: array
+        description: Columns of the schema that the file does not have.
+        items:
+          type: string
+      unexpectedColumns:
+        type: array
+        description: Columns of the file that the schema does not have.
+        items:
+          type: string

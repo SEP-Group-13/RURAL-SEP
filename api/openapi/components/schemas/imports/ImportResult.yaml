@@ -1,0 +1,16 @@
+title: ImportResult
+type: object
+required:
+  - imported
+  - skippedRowCount
+  - newParticipantCount
+properties:
+  imported:
+    $ref: Import.yaml
+  skippedRowCount:
+    type: integer
+    minimum: 0
+    description: Rows that were not stored because they failed, were duplicates, or were unlinked and left out.
+  newParticipantCount:
+    type: integer
+    minimum: 0
