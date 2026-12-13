@@ -1,17 +1,18 @@
-import { ArrowDown, ArrowUp, Menu } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Button from '~/components/Button/Button'
-import { bandCellKey, getLatestData, useViewPage, useViewSettings } from '~/data'
+import { bandCellKey, getLatestData, isBandColumnEdited, useViewPage, useViewSettings } from '~/data'
 import type { ActionResult, Column, RowPage, SortRule, View, ViewRow, ViewSettings } from '~/data'
 import BurgerMenu from './BurgerMenu'
 import type { BurgerMenuTab, MenuPosition } from './BurgerMenu'
 import ColumnPicker from './ColumnPicker'
 import ColumnFilterMenu from './ColumnFilterMenu'
-import ColumnSortMenu from './ColumnSortMenu'
 import BurdenFormulaMenu from './BurdenFormulaMenu'
 import AddSimulationMenu from './AddSimulationMenu'
 import RemoveColumnMenu from './RemoveColumnMenu'
+import ActiveFilters from './ActiveFilters'
+import TimeFrameMenu, { describeYears } from './TimeFrameMenu'
 import { getColumnWidth } from './columnWidths'
 import { formatCell } from './formatCell'
 
@@ -42,7 +43,7 @@ function toDisplayColumns(columns: Column[], bandYears: Record<string, number[]>
 
 /**
  * The participants of a view, one page at a time, with the toolbar above and paging below.
- * Clicking a header sorts by that column; its burger icon opens the column's menu.
+ * Clicking a header opens the column's menu; dragging it onto another header moves the column.
  */
 export default function ParticipantTable({ view }: { view: View }) {
   const [showColumnPicker, setShowColumnPicker] = useState(false)
@@ -80,14 +81,16 @@ export default function ParticipantTable({ view }: { view: View }) {
 
   return (
     <div className="p-3">
-      {/* Toolbar: show or hide columns, and add formula or simulation columns. */}
+      {/* Toolbar: show or hide columns, add formula or simulation columns, and pick the years. */}
       <div className="flex items-center gap-2 mb-3">
         <Button onClick={() => setShowColumnPicker(!showColumnPicker)}>
           {showColumnPicker ? 'Hide columns' : 'Columns'}
         </Button>
         <MenuButton label="Add formula" tabs={tableMenuTabs(view)} />
         <MenuButton label="Add simulation" tabs={simulationMenuTabs(view)} />
+        <MenuButton label={`Years: ${describeYears(settings.selectedYears)}`} tabs={timeFrameMenuTabs(view)} />
       </div>
+      <ActiveFilters view={view} />
       {/* role="status" lets screen readers announce the message when it appears. */}
       {message !== null && (
         <p role="status" className="mb-3 text-sm">
@@ -115,7 +118,7 @@ export default function ParticipantTable({ view }: { view: View }) {
           </div>
           {/* page is null only before the first page of this table has loaded. */}
           {page === null && <p className="px-3 py-2">Loading…</p>}
-          {page?.rows.length === 0 && <p className="px-3 py-2">No participants in this view.</p>}
+          {page?.rows.length === 0 && <EmptyTable view={view} filtered={settings.filters.length > 0} />}
           {page?.rows.map((row) => (
             <ParticipantRow
               key={row.participantId}
@@ -128,6 +131,19 @@ export default function ParticipantTable({ view }: { view: View }) {
       </div>
 
       <Pagination page={page} onPageChange={setPageNumber} />
+    </div>
+  )
+}
+
+/** The message of an empty page; with filters, a way to clear them (URF 3.19). */
+function EmptyTable({ view, filtered }: { view: View; filtered: boolean }) {
+  if (!filtered) {
+    return <p className="px-3 py-2">No participants in this view.</p>
+  }
+  return (
+    <div className="flex items-center gap-3 px-3 py-2">
+      <p>No participants match the filters of this view.</p>
+      <Button onClick={() => view.clearFilters()}>Clear filters</Button>
     </div>
   )
 }
@@ -189,12 +205,8 @@ function MenuButton({ label, tabs }: { label: string; tabs: BurgerMenuTab[] }) {
 function columnMenuTabs(view: View, column: Column, onResult: (result: ActionResult) => void): BurgerMenuTab[] {
   const tabs: BurgerMenuTab[] = [
     {
-      label: 'Filter',
+      label: 'Column',
       content: (close) => <ColumnFilterMenu view={view} column={column} onClose={close} />,
-    },
-    {
-      label: 'Sort',
-      content: (close) => <ColumnSortMenu view={view} column={column} onClose={close} />,
     },
   ]
   if (column.source.kind === 'formula') {
@@ -224,6 +236,11 @@ function tableMenuTabs(view: View): BurgerMenuTab[] {
   ]
 }
 
+// The menu of the "Years" button: which years the burden values count.
+function timeFrameMenuTabs(view: View): BurgerMenuTab[] {
+  return [{ label: 'Time frame', content: () => <TimeFrameMenu view={view} /> }]
+}
+
 // The menu of the "Add simulation" button: a column with the same value for every participant.
 function simulationMenuTabs(view: View): BurgerMenuTab[] {
   return [
@@ -235,8 +252,9 @@ function simulationMenuTabs(view: View): BurgerMenuTab[] {
 }
 
 /**
- * One column header: the title (click to sort) with an f for formulas or an S for simulations, a sort
- * arrow, and the burger icon that opens the column's menu where it was clicked.
+ * One column header: the title with an f for formulas, an S for simulations or "edited" for changed
+ * bands, and a sort arrow. Clicking it opens the column's menu (A.1.2 step 1); dragging it onto another
+ * header moves the column there (A.1.3 flow 1e). The participant ID cannot be dragged.
  */
 function HeaderCell({
   view,
@@ -257,39 +275,40 @@ function HeaderCell({
   // this column's sort direction, or null when the view is sorted by another column or not at all
   const direction = sort?.columnKey === column.key ? sort.direction : null
 
-  // Each click moves on: not sorted → ascending → descending → not sorted.
-  const changeSort = () => {
-    if (direction === null) {
-      view.setSort(column.key, 'asc')
-    } else if (direction === 'asc') {
-      view.setSort(column.key, 'desc')
-    } else {
-      view.clearSort()
-    }
+  // The dragged column takes this column's place; moveColumn shifts the others.
+  const dropColumn = (draggedKey: string) => {
+    const index = view.getVisibleColumns().findIndex((c) => c.key === column.key)
+    view.moveColumn(draggedKey, index)
   }
 
   return (
     <>
-      <div className="flex items-center gap-1 min-w-0">
+      <div
+        className="flex items-center gap-1 min-w-0"
+        draggable={column.key !== 'participantId'}
+        onDragStart={(event) => event.dataTransfer.setData('text/plain', column.key)}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault()
+          dropColumn(event.dataTransfer.getData('text/plain'))
+        }}
+      >
         <button
           type="button"
-          onClick={changeSort}
-          title={`Sort by ${column.label}`}
+          title={`Options for ${column.label}`}
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect()
+            setBurger({ x: rect.left, y: rect.bottom })
+          }}
           className="flex items-center gap-1 min-w-0 flex-1 text-left cursor-pointer"
         >
           <span className="truncate">{title}</span>
           {column.source.kind === 'formula' && <span className="italic font-normal">f</span>}
           {column.source.kind === 'simulation' && <span className="text-xs px-1 rounded bg-dashboard-surface">S</span>}
+          {isBandColumnEdited(column) && <span className="text-xs px-1 rounded bg-dashboard-surface">edited</span>}
           {direction === 'asc' && <ArrowUp className="size-[1em] shrink-0" />}
           {direction === 'desc' && <ArrowDown className="size-[1em] shrink-0" />}
-        </button>
-        <button
-          type="button"
-          title={`Options for ${column.label}`}
-          onClick={(event) => setBurger({ x: event.clientX, y: event.clientY })}
-          className="shrink-0 cursor-pointer"
-        >
-          <Menu className="size-[1em]" />
+          <ChevronDown className="size-[1em] shrink-0" />
         </button>
       </div>
       {burger !== null && (
