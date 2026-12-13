@@ -16,10 +16,11 @@
  */
 import * as zod from 'zod';
 
+export const ColumnNameMin = 1;
 
 
 
-export const ColumnName = zod.string().min(1).describe('Name of a column as shown to the user. Unique within a view.');
+export const ColumnName = zod.string().min(ColumnNameMin).describe('Name of a column as shown to the user. Unique within a view.');
 
 export type ColumnName = zod.input<typeof ColumnName>;
 export type ColumnNameOutput = zod.output<typeof ColumnName>;

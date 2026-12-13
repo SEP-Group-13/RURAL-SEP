@@ -17,15 +17,17 @@
 import * as zod from 'zod';
 
 export const pageRequestPageDefault = 1;
+export const pageRequestPageMin = 1;
 
 export const pageRequestPageSizeDefault = 25;
+export const pageRequestPageSizeMin = 1;
 export const pageRequestPageSizeMax = 100;
 
 
 
 export const PageRequest = zod.object({
-  "page": zod.int().min(1).default(pageRequestPageDefault),
-  "pageSize": zod.int().min(1).max(pageRequestPageSizeMax).default(pageRequestPageSizeDefault)
+  "page": zod.int().min(pageRequestPageMin).default(pageRequestPageDefault),
+  "pageSize": zod.int().min(pageRequestPageSizeMin).max(pageRequestPageSizeMax).default(pageRequestPageSizeDefault)
 });
 
 export type PageRequest = zod.input<typeof PageRequest>;

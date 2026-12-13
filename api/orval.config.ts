@@ -17,7 +17,8 @@ export default defineConfig({
         zod: {
           version: 4,
           generateReusableSchemas: true,
-        	generateCompanionTypes: true
+        	generateCompanionTypes: true,
+          coerce: { query: ['number'], param: ['number'] },
         },
       },
     },
