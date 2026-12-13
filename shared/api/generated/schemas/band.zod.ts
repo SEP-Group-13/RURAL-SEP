@@ -16,12 +16,11 @@
  */
 import * as zod from 'zod';
 
-export const bandLabelMin = 1;
 
 
 
 export const Band = zod.object({
-  "label": zod.string().min(bandLabelMin),
+  "label": zod.string().min(1),
   "upperBound": zod.number().optional().describe('Exclusive. Absent on the last band.')
 });
 
