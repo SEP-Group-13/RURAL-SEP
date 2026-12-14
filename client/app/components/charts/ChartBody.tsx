@@ -5,8 +5,7 @@ import { countsToChartData, histogramToChartData } from '~/components/charts/cha
 import type { Column, View, ViewChart } from '~/data'
 import { chartHandler, getLatestData, useChartCounts, useHistogram } from '~/data'
 
-// Draws one configured chart of a view with the data the server computed for it: a 'histogram'
-// comes from POST /charts/histogram, every other type from POST /charts/counts.
+// Draws one chart of a view with the data the server computed for it
 export default function ChartBody({ chart, xColumn, view }: { chart: ViewChart; xColumn: Column; view: View }) {
   if (chart.type === 'histogram') {
     return <HistogramBody chart={chart} xColumn={xColumn} view={view} />

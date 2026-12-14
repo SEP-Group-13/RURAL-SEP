@@ -13,8 +13,8 @@ const CHART_TYPES: { value: ViewChartType; label: string }[] = [
 ]
 
 // renders one chart card, uses chart.id for its parent to know which chart in the array was
-// changed or removed; the chart is part of the view's settings (URF 10.9), so every change is
-// written to the view, and the data is computed by the server (URF 10.4).
+// changed or removed; the chart is part of the view's settings, so every change is
+// written to the view, and the data is computed by the server.
 export default function ChartCard({ chart, view, onChange, onRemove }: {
   chart: ViewChart
   view: View
@@ -22,8 +22,7 @@ export default function ChartCard({ chart, view, onChange, onRemove }: {
   onRemove: (id: string) => void
 }) {
   const columns = useViewSettings(view).columns
-  // A histogram needs a numeric column (URF 10.5), the other types one with a fixed set of
-  // values (URF 10.2).
+  // A histogram needs a numeric column, the other types one with a fixed set of values
   const usableColumns = usableColumnsFor(chart.type, columns)
   const xColumn = resolveXColumn(usableColumns, chart.xColumnKey)
 
@@ -106,6 +105,7 @@ function Select({ name, label, value, items, onChange }: {
   )
 }
 
+// It filters the view's columns to the ones the chart can actually use as its X axis
 function usableColumnsFor(type: ViewChartType, columns: Column[]): Column[] {
   const usable: Column[] = []
   for (const column of columns) {

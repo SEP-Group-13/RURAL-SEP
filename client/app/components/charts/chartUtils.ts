@@ -21,8 +21,7 @@ export const CHART_COLORS: string[] = [
   'rgba(255, 159, 64, 0.6)',
 ]
 
-// The x column of a chart: the configured one when it still exists in the view, otherwise the
-// first column of the kind the chart can use.
+// The x column of a chart
 export function resolveXColumn(columns: Column[], xColumnKey: string): Column | null {
   let first: Column | null = null
   for (const column of columns) {
@@ -36,8 +35,7 @@ export function resolveXColumn(columns: Column[], xColumnKey: string): Column | 
   return first
 }
 
-// The x column a new chart starts with: study status if the view has it, else the
-// resolveXColumn fallback (first column of the kind the chart can use).
+// The default x column a new chart starts with
 export function defaultXColumnKey(columns: Column[]): string {
   const column = resolveXColumn(columns, 'studyStatus')
   if (column === null) {
@@ -46,8 +44,7 @@ export function defaultXColumnKey(columns: Column[]): string {
   return column.key
 }
 
-// Builds the chart data from the server's counts: one dataset per series (a band column
-// has one series per selected year), with the buckets in the order the server sends them.
+// Builds the chart data from the server's charts/counts
 export function countsToChartData(counts: ChartCounts | null): ChartData {
   if (counts === null || counts.series.length === 0) {
     return { labels: [], datasets: [] }
@@ -71,8 +68,7 @@ export function countsToChartData(counts: ChartCounts | null): ChartData {
   return { labels, datasets }
 }
 
-// Builds the chart data from the server's histogram: one bin per label, in the order the
-// server sends them (bin boundaries are multiples of the bin width).
+// Builds the chart data from the server's charts/histogram
 export function histogramToChartData(histogram: Histogram | null): ChartData {
   if (histogram === null || histogram.series.length === 0) {
     return { labels: [], datasets: [] }
