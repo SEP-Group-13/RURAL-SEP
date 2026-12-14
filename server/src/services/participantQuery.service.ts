@@ -1,4 +1,5 @@
 import type { ParticipantTableRow, YearTotals } from '@/repositories/participant/participant.repository.js'
+import { dbParticipantGetTableRows } from '@/repositories/participant/dbParticipantGetTableRows.js'
 import { ValidationError } from '@/types/error.types.js'
 import { FormulaSyntaxError, parseFormula } from '@/utils/formula.parser.js'
 import type { BandSet } from '@shared/api/generated/schemas/bandSet.zod.js'
@@ -79,17 +80,12 @@ const BASE_COLUMNS: [string, Column][] = [
  * @throws ValidationError when the view or a requested, filtered or sorted column is invalid
  */
 export const applyView = (allRows: ParticipantTableRow[], request: QueryParticipantsRequestOutput): ParticipantPage => {
-  const { view, sort } = request
-  const years = selectedYears(allRows, view)
-  const columns = buildColumns(view, years)
+  const { matching, columns, years } = selectView(allRows, request.view)
+  const { sort } = request
   const returned = request.columns.flatMap((name) =>
     getColumn(columns, name).perYear ? [...years].map((year) => `${name} ${year}`) : [name],
   )
   const cells = returned.map((name) => [name, getColumn(columns, name)] as const)
-
-  const excluded = new Set(view.excludedParticipantIds)
-  const filters = (view.filters ?? []).map((filter) => toPredicate(filter, columns, years))
-  const matching = allRows.filter((row) => !excluded.has(row.participantId) && filters.every((matches) => matches(row)))
   const sorted = sort ? sortRows(matching, sort, columns, years) : matching
 
   const { page, pageSize } = request.page ?? DEFAULT_PAGE
@@ -106,6 +102,58 @@ export const applyView = (allRows: ParticipantTableRow[], request: QueryParticip
 }
 
 /** The view's years in ascending order, or every year with data when the view selects none. */
+/** The full table of one view: every participant it selects, with every column filled in. */
+export interface ViewTable {
+  /** The selected years, ascending; every year with data when the view selects none. */
+  years: number[]
+  /**
+   * Every column of the view, in order: the base columns, then simulations, formulas and band columns.
+   * A categorical column also lists every value it can have, so a chart can show values without
+   * participants: the band labels in order, or every value any participant has, sorted.
+   */
+  columns: { name: string; type: 'text' | 'categorical' | 'numeric'; values?: string[] }[]
+  /** Every participant the view selects, ascending by ID, not paged; `values` has every column. */
+  rows: { participantId: string; values: Record<string, string | number | null> }[]
+}
+
+/**
+ * The full table of each view, for the charts. Like POST /participants/query, but with every
+ * participant and every column instead of one page of the requested columns.
+ *
+ * @param views The views of a request, e.g. a chart request's `views`
+ * @returns One table per view, in the same order
+ * @throws ValidationError when a view is invalid, which the routes answer with 422
+ */
+export const getViewTables = async (views: readonly View[]): Promise<ViewTable[]> => {
+  const allRows = await dbParticipantGetTableRows()
+  return views.map((view) => {
+    const { matching, columns, years } = selectView(allRows, view)
+    const bandLabels = new Map((view.bands ?? []).flatMap(({ column, bands }) =>
+      [`${column} band`, ...[...years].map((year) => `${column} band ${year}`)].map((name) => [name, bands.map((band) => band.label)])))
+    const possibleValues = (name: string, column: Column) => bandLabels.get(name)
+      ?? [...new Set(allRows.map((row) => column.value(row, years)).filter((value) => typeof value === 'string'))].sort(collator.compare)
+    return {
+      years: [...years],
+      columns: [...columns].map(([name, column]) =>
+        (column.type === 'categorical' ? { name, type: column.type, values: possibleValues(name, column) } : { name, type: column.type })),
+      rows: matching.map((row) => ({
+        participantId: row.participantId,
+        values: Object.fromEntries([...columns].map(([name, column]) => [name, column.value(row, years)])),
+      })),
+    }
+  })
+}
+
+/** The participants a view selects, with its columns and years; shared by applyView and getViewTables. */
+const selectView = (allRows: ParticipantTableRow[], view: View) => {
+  const years = selectedYears(allRows, view)
+  const columns = buildColumns(view, years)
+  const excluded = new Set(view.excludedParticipantIds)
+  const filters = (view.filters ?? []).map((filter) => toPredicate(filter, columns, years))
+  const matching = allRows.filter((row) => !excluded.has(row.participantId) && filters.every((matches) => matches(row)))
+  return { matching, columns, years }
+}
+
 const selectedYears = (rows: ParticipantTableRow[], view: View): Years => {
   const years = view.years ?? rows.flatMap((row) => row.perYear.map(({ year }) => year))
   return new Set([...years].sort((a, b) => a - b))

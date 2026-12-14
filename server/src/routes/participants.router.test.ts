@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { pool } from '@/utils/database.js'
 import { errorHandler } from '@/routes/error.route.js'
 import participantsRouter from '@/routes/participants.router.js'
+import { getViewTables } from '@/services/participantQuery.service.js'
 import type { ActivityList } from '@shared/api/generated/schemas/activityList.zod.js'
 import type { Participant } from '@shared/api/generated/schemas/participant.zod.js'
 import type { ParticipantBurden } from '@shared/api/generated/schemas/participantBurden.zod.js'
@@ -740,6 +741,90 @@ describe('POST /participants/query', () => {
 
     expect(status).toBe(400)
     expect(body).toMatchObject({ type: 'urn:problem:bad-request' })
+  })
+})
+
+// ============================================================================
+// getViewTables, the full table of each view, for the charts
+// ============================================================================
+
+/** The rows of a view table as [participant ID, value of each given column]. */
+const cellsOf = (table: Awaited<ReturnType<typeof getViewTables>>[number] | undefined, names: string[]) =>
+  table?.rows.map((row) => [row.participantId, ...names.map((name) => row.values[name])])
+
+describe('getViewTables', () => {
+  beforeEach(addTableParticipants)
+
+  /** Every participant a view selects comes back, not one page, ascending by ID. */
+  it('returns every participant of the view, not one page', async () => {
+    for (let i = 4; i <= 30; i++) await addParticipant(`P${String(i).padStart(4, '0')}`)
+
+    const [table] = await getViewTables([{}])
+
+    expect(table?.rows).toHaveLength(30)
+    expect(table?.rows[0]?.participantId).toBe('P0001')
+  })
+
+  /** One table per view, in the order of the views, each with its own filters and exclusions. */
+  it('returns one table per view, in order', async () => {
+    const [women, men] = await getViewTables([
+      { filters: [{ column: 'Sex', values: ['Female'] }], excludedParticipantIds: ['P0003'] },
+      { filters: [{ column: 'Sex', values: ['Male'] }] },
+    ])
+
+    expect([cellsOf(women, ['Sex']), cellsOf(men, ['Sex'])]).toEqual([[['P0001', 'Female']], [['P0002', 'Male']]])
+  })
+
+  /** Every column has a value in every row: base, burden over the selected years, formulas and bands per year. */
+  it('fills in every column of the view', async () => {
+    const view = { years: [2017, 2022], formulas: [{ name: 'Double time', expression: `[${TIME}] * 2` }], bands: TIME_BANDS }
+
+    const [table] = await getViewTables([view])
+
+    expect(table?.years).toEqual([2017, 2022])
+    expect(cellsOf(table, ['Sex', TIME, 'Double time', `${TIME} band 2017`, `${TIME} band 2022`])).toEqual([
+      ['P0001', 'Female', 250, 500, 'High', 'Low'],
+      ['P0002', 'Male', 0, 0, 'Low', 'Low'],
+      ['P0003', 'Female', 0, 0, 'Low', 'Low'],
+    ])
+  })
+
+  /** Each column comes with its type, which tells the charts what they can count or bin. */
+  it('lists every column with its type', async () => {
+    const [table] = await getViewTables([{ formulas: [{ name: 'F', expression: '[Age]' }], bands: TIME_BANDS }])
+
+    expect(table?.columns).toEqual(expect.arrayContaining([
+      { name: 'Participant ID', type: 'text' }, { name: 'Sex', type: 'categorical', values: ['Female', 'Male'] },
+      { name: 'Age', type: 'numeric' }, { name: 'F', type: 'numeric' },
+      { name: `${TIME} band 2018`, type: 'categorical', values: ['Low', 'High'] },
+    ]))
+  })
+
+  /** A categorical column lists every value of all participants, also ones no participant of the view has. */
+  it('lists every possible value of a categorical column, also outside the view', async () => {
+    const [womenOnly] = await getViewTables([{ filters: [{ column: 'Sex', values: ['Female'] }] }])
+
+    expect(womenOnly?.columns.find((column) => column.name === 'Sex')?.values).toEqual(['Female', 'Male'])
+  })
+
+  /** A band column lists its labels in band order, for the combined and the per-year column. */
+  it('lists the labels of a band column in band order', async () => {
+    const [table] = await getViewTables([{ years: [2017], bands: TIME_BANDS }])
+    const valuesOf = (name: string) => table?.columns.find((column) => column.name === name)?.values
+
+    expect([valuesOf(`${TIME} band`), valuesOf(`${TIME} band 2017`)]).toEqual([['Low', 'High'], ['Low', 'High']])
+  })
+
+  /** Without selected years, the years are every year with data, ascending. */
+  it('uses every year with data when the view selects none', async () => {
+    const [table] = await getViewTables([{}])
+
+    expect(table?.years).toEqual([2017, 2018, 2022])
+  })
+
+  /** An invalid view throws a ValidationError, which the routes answer with 422. */
+  it('throws a ValidationError for an invalid view', async () => {
+    await expect(getViewTables([{ formulas: [{ name: 'F', expression: '[Nope]' }] }])).rejects.toMatchObject({ name: 'ValidationError' })
   })
 })
 
