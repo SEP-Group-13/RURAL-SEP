@@ -18,12 +18,13 @@ import * as zod from 'zod';
 import { ColumnName } from './columnName.zod';
 import { View } from './view.zod';
 
+export const countChartRequestViewsMin = 1;
 export const countChartRequestViewsMax = 10;
 
 
 
 export const CountChartRequest = zod.object({
-  "views": zod.array(View).min(1).max(countChartRequestViewsMax).describe('More than one view compares them.'),
+  "views": zod.array(View).min(countChartRequestViewsMin).max(countChartRequestViewsMax).describe('More than one view compares them.'),
   "column": ColumnName
 });
 

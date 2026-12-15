@@ -1,0 +1,20 @@
+title: AveragesChartRequest
+type: object
+required:
+  - views
+  - columnX
+  - columnY
+properties:
+  views:
+    type: array
+    minItems: 1
+    maxItems: 10
+    description: More than one view compares them.
+    items:
+      $ref: ../view/View.yaml
+  columnX:
+    $ref: ../common/ColumnName.yaml
+    description: Categorical or band column whose values split the participants into buckets.
+  columnY:
+    $ref: ../common/ColumnName.yaml
+    description: Numeric column to average in each bucket.
