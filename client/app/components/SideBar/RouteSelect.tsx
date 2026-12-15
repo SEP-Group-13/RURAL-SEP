@@ -7,7 +7,7 @@ export default function RouteSelect() {
             <RouteButton icon={Sheet} title="Participants" to="/" end={true}/>
             <RouteButton icon={ChartColumn} title="Visualization" to="/visualization" end={false} />
             <RouteButton icon={Layers2} title="Comparison" to="/comparison" end={false}/>
-            <RouteButton icon={Upload} title="Data Upload" to="/upload" end={false}/>
+            <RouteButton icon={Upload} title="Import data" to="/upload" end={false}/>
         </div>
     );
 }

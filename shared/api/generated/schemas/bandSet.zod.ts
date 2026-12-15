@@ -18,12 +18,13 @@ import * as zod from 'zod';
 import { Band } from './band.zod';
 import { ColumnName } from './columnName.zod';
 
+export const bandSetBandsMin = 1;
 
 
 
 export const BandSet = zod.object({
   "column": ColumnName,
-  "bands": zod.array(Band).min(1)
+  "bands": zod.array(Band).min(bandSetBandsMin)
 }).describe('Adds the band column `<column> band` for a numeric column. Bands are assigned per calendar year from\nthat year\'s value, so there is one band column for each selected year.\nBands are in ascending order. Labels and bounds must be unique.\n');
 
 export type BandSet = zod.input<typeof BandSet>;

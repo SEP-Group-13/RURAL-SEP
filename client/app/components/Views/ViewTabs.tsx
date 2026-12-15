@@ -1,8 +1,10 @@
 import { Copy, Pencil, Plus, Trash, X, type LucideIcon } from "lucide-react"
 import { useState } from "react"
 import { MAX_OPEN_VIEWS, viewHandler, useViewHandlerState } from "~/data"
+import SavedViews from "./SavedViews"
 
 
+// The view bar: one tab per open view, with its context menu and the actions on views.
 export default function ViewTabs() {
     const { views, activeViewId } = useViewHandlerState(viewHandler)
 
@@ -12,6 +14,8 @@ export default function ViewTabs() {
         viewId: string
     } | null>(null)
     
+    // Tabs shrink to fit, so up to ten of them stay on one line.
+    // Right-clicking a tab also activates it, so the menu always acts on the visible view.
     return (
         <div data-manual="view-bar" className="flex w-full flex-nowrap items-center rounded">
             {views.map((view, idx) => (
@@ -77,10 +81,14 @@ export default function ViewTabs() {
                     <Plus className="size-[1em]"/>
                     <span>New view</span>
             </button>
+
+            {/* Saving and reopening views lives next to the tabs it acts on. */}
+            <SavedViews />
         </div>
     )
 }
 
+// One entry of the tab context menu.
 function ViewMenuButton({label, icon: Icon, onClick, disabled = false}: {
     label: string
     icon: LucideIcon

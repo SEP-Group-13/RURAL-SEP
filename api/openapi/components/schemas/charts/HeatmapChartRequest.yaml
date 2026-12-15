@@ -1,0 +1,20 @@
+title: HeatmapChartRequest
+type: object
+required:
+  - views
+  - columnX
+  - columnY
+properties:
+  views:
+    type: array
+    minItems: 1
+    maxItems: 10
+    description: More than one view compares them.
+    items:
+      $ref: ../view/View.yaml
+  columnX:
+    $ref: ../common/ColumnName.yaml
+    description: Categorical or band column, shown on the horizontal axis.
+  columnY:
+    $ref: ../common/ColumnName.yaml
+    description: Categorical or band column, shown on the vertical axis.

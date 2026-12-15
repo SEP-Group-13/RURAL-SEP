@@ -1,0 +1,29 @@
+post:
+  operationId: postChartsHeatmap
+  tags:
+    - Charts
+  summary: Count participants per value of tuples of two categorical columns
+  x-urd:
+    - URF 1.8
+    - URF 2.7
+    - URF 10.4
+    - URF 10.10
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/charts/HeatmapChartRequest.yaml
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/charts/HeatmapChartResponse.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '422':
+      $ref: ../components/responses/UnprocessableContent.yaml
+    '503':
+      $ref: ../components/responses/DataUnavailable.yaml

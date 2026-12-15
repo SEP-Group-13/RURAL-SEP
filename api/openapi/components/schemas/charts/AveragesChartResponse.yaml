@@ -1,0 +1,45 @@
+title: AveragesChartResponse
+type: object
+description: |
+  Average of `columnY` per value of `columnX`. Every value of `columnX` is listed, also without participants.
+  A band column without a year gives one series per selected year, which averages that year's values.
+required:
+  - series
+properties:
+  series:
+    type: array
+    items:
+      type: object
+      required:
+        - view
+        - year
+        - buckets
+      properties:
+        view:
+          type: integer
+          description: Index in `views`.
+        year:
+          type:
+            - integer
+            - 'null'
+          description: Set for band columns.
+        buckets:
+          type: array
+          items:
+            type: object
+            required:
+              - label
+              - average
+              - participants
+            properties:
+              label:
+                type: string
+              average:
+                type:
+                  - number
+                  - 'null'
+                description: '`null` when no participant in the bucket has a value.'
+              participants:
+                type: integer
+                minimum: 0
+                description: Participants the average is made from. Those without a value are not counted.
