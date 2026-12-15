@@ -147,6 +147,7 @@ export class ViewHandler {
     if (trimmed === '') {
       return failure('Enter a name for the saved view.')
     }
+    this.reloadSavedViews()
     if (this.findSavedView(trimmed) !== undefined) {
       return failure(`A saved view called "${trimmed}" already exists.`)
     }
@@ -183,6 +184,7 @@ export class ViewHandler {
   }
 
   deleteSavedView(name: string): ActionResult {
+    this.reloadSavedViews()
     const remaining = this.savedViews.filter((settings) => settings.name !== name)
     const result = this.storage.saveSavedViews(remaining)
     if (!result.ok) {
@@ -198,6 +200,13 @@ export class ViewHandler {
     return () => {
       this.listeners.delete(listener)
     }
+  }
+
+  // Another browser tab may have saved or deleted since we last read; writing a stale list would erase that.
+  private reloadSavedViews(): void {
+    this.savedViews = this.storage.loadSavedViews()
+    this.state = this.buildState()
+    this.notify()
   }
 
   private makeView(settings: ViewSettings): View {
