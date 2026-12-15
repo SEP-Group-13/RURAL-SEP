@@ -16,14 +16,16 @@
  */
 import * as zod from 'zod';
 
+export const getParticipantsSearchParamsQueryMin = 1;
 
 export const getParticipantsSearchParamsLimitDefault = 25;
+export const getParticipantsSearchParamsLimitMin = 1;
 export const getParticipantsSearchParamsLimitMax = 250;
 
 
 export const GetParticipantsSearchParams = zod.object({
-  "query": zod.string().min(1),
-  "limit": zod.int().min(1).max(getParticipantsSearchParamsLimitMax).default(getParticipantsSearchParamsLimitDefault)
+  "query": zod.string().min(getParticipantsSearchParamsQueryMin),
+  "limit": zod.int().min(getParticipantsSearchParamsLimitMin).max(getParticipantsSearchParamsLimitMax).default(getParticipantsSearchParamsLimitDefault)
 })
 
 export type GetParticipantsSearchParams = zod.input<typeof GetParticipantsSearchParams>;

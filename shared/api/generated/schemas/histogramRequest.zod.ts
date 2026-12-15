@@ -18,6 +18,7 @@ import * as zod from 'zod';
 import { ColumnName } from './columnName.zod';
 import { View } from './view.zod';
 
+export const histogramRequestViewsMin = 1;
 export const histogramRequestViewsMax = 10;
 
 export const histogramRequestBinWidthExclusiveMin = 0;
@@ -25,7 +26,7 @@ export const histogramRequestBinWidthExclusiveMin = 0;
 
 
 export const HistogramRequest = zod.object({
-  "views": zod.array(View).min(1).max(histogramRequestViewsMax).describe('More than one view compares them.'),
+  "views": zod.array(View).min(histogramRequestViewsMin).max(histogramRequestViewsMax).describe('More than one view compares them.'),
   "column": ColumnName,
   "binWidth": zod.number().gt(histogramRequestBinWidthExclusiveMin)
 });
