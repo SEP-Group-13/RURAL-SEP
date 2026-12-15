@@ -46,3 +46,8 @@ paths:
     $ref: paths/charts-counts.yaml
   /charts/histogram:
     $ref: paths/charts-histogram.yaml
+  /charts/averages:
+    $ref: paths/charts-averages.yaml 
+  /charts/heatmap:
+    $ref: paths/charts-heatmap.yaml
+  
