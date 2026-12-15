@@ -1,8 +1,8 @@
 post:
-  operationId: postChartsCounts
+  operationId: postChartsHeatmap
   tags:
     - Charts
-  summary: Count participants per value of a column
+  summary: Count participants per value of tuples of two categorical columns
   x-urd:
     - URF 1.8
     - URF 2.7
@@ -13,14 +13,14 @@ post:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/charts/CountChartRequest.yaml
+          $ref: ../components/schemas/charts/HeatmapChartRequest.yaml
   responses:
     '200':
       description: OK
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/charts/CountChartResponse.yaml
+            $ref: ../components/schemas/charts/HeatmapChartResponse.yaml
     '400':
       $ref: ../components/responses/BadRequest.yaml
     '422':
