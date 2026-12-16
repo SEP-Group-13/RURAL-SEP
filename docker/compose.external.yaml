@@ -1,0 +1,2 @@
+# External mode uses only the shared application service.
+services: {}
