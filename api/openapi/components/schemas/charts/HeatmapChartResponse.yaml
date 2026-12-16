@@ -1,0 +1,44 @@
+title: HeatmapChartResponse
+type: object
+description: |
+  Participants per combination of a value of `columnX` and a value of `columnY`.
+  Every combination is listed, also with a count of 0.
+  A band column without a year gives one series per selected year.
+required:
+  - series
+properties:
+  series:
+    type: array
+    items:
+      type: object
+      required:
+        - view
+        - year
+        - cells
+      properties:
+        view:
+          type: integer
+          description: Index in `views`.
+        year:
+          type:
+            - integer
+            - 'null'
+          description: Set for band columns.
+        cells:
+          type: array
+          items:
+            type: object
+            required:
+              - x
+              - y
+              - count
+            properties:
+              x:
+                type: string
+                description: Value of `columnX`.
+              y:
+                type: string
+                description: Value of `columnY`.
+              count:
+                type: integer
+                minimum: 0

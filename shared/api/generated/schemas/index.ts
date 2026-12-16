@@ -17,6 +17,8 @@
 
 export * from './activity.zod';
 export * from './activityList.zod';
+export * from './averagesChartRequest.zod';
+export * from './averagesChartResponse.zod';
 export * from './band.zod';
 export * from './bandSet.zod';
 export * from './burdenPreset.zod';
@@ -31,6 +33,8 @@ export * from './countChartResponse.zod';
 export * from './filter.zod';
 export * from './formula.zod';
 export * from './getParticipantsSearchParams.zod';
+export * from './heatmapChartRequest.zod';
+export * from './heatmapChartResponse.zod';
 export * from './histogramRequest.zod';
 export * from './histogramResponse.zod';
 export * from './meta.zod';
