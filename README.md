@@ -16,18 +16,19 @@ docker compose up --build --wait
 docker compose ps
 ```
 
-Both services should report `healthy`. The backend runs at
-[http://localhost:3000](http://localhost:3000). Change `DATA_SERVICE_PORT` in `.env`
-if port 3000 is in use. PostgreSQL is accessible only inside the Compose network.
+With the example configuration, both services should report `healthy`. The
+backend runs at [http://localhost:3000](http://localhost:3000). Change
+`DATA_SERVICE_PORT` in `.env` if port 3000 is in use. The bundled PostgreSQL
+service is accessible only inside the Compose network.
 
 The backend checks database access before accepting requests (URF 5.1).
 Source changes reload automatically. Rebuild after changing dependencies or the
 Dockerfile with `docker compose up --build --wait`.
 
-Configure the
-database through `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in `.env`.
-These settings initialize an empty database, changing them does not update an
-existing database.
+Set `DATA_SOURCE_MODE` in `.env`. Internal mode starts the Compose PostgreSQL
+service and initializes new volumes using the `POSTGRES_*` settings. External
+mode starts only Express and uses the `PG*` settings to connect to the
+provisioned database.
 
 ### Common commands
 

@@ -20,6 +20,13 @@ export const invalidData = (res: Response) => res.status(400).type('application/
   detail: 'The provided data is invalid.'
 })
 
+// The import namespace uses one stable problem type for every denied workflow.
+export const importsForbidden = (res: Response) => res.status(403).type('application/problem+json').json({
+  type: 'urn:problem:imports-forbidden',
+  title: 'Imports Forbidden',
+  detail: 'Import operations are unavailable in external data source mode.',
+})
+
 export const notFound = (res: Response) => res.status(404).type('application/problem+json').json({
   type: 'urn:problem:not-found',
   title: 'Not Found',

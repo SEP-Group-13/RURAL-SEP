@@ -1,15 +1,27 @@
 # Database setup and CSV imports
 
-Run the commands from the repository root with the Compose PostgreSQL service
-running. Use the database and user from your `.env` if you changed the defaults.
+Run the local database commands from the repository root in internal mode.
+Use the database and user from your `.env` if you changed the defaults.
 
-## Initialize and seed the database
+## Internal database
+
+The local `.env` defines two credential pairs.
+
+| Login | Username variable | Password variable | Used for |
+| --- | --- | --- | --- |
+| `rural_dev` | `POSTGRES_USER` | `POSTGRES_PASSWORD` | PostgreSQL bootstrap, schema changes, and fixture seeding |
+| `rural_app` | `PGUSER` | `PGPASSWORD` | Express runtime |
+
+On a new volume, PostgreSQL runs `schema.sql` and `app-role.sql` as the bootstrap
+user. Express runs as the login set by `PGUSER` and receives read, insert and delete access to
+the import tables plus use of the provenance ID sequence. Keep bootstrap
+credentials out of the Express environment. When adding an import table, add its
+required grants to `app-role.sql`.
+
+Seed synthetic development data as the bootstrap user.
 
 ```sh
-docker compose cp db/. postgres:/sql
 docker compose cp csv_data/. postgres:/data
-
-docker compose exec postgres psql -X -U rural_dev -d rural_dev -f /sql/schema.sql
 docker compose exec postgres psql -X -U rural_dev -d rural_dev -f /sql/load.sql
 ```
 
@@ -52,3 +64,10 @@ SELECT p.participant_identifier, f.import_file_id, f.file_name
 FROM participant AS p
 JOIN import_file AS f USING (import_file_id);
 ```
+
+## External deployment
+
+Set `DATA_SOURCE_MODE=external` and the provisioned PostgreSQL connection
+settings (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`) in `.env`.
+Run `docker compose up --build --wait` from a host that can reach the database.
+See the [Docker guide](../DOCKER.md#start-the-backend) when switching modes.

@@ -14,10 +14,16 @@ docker compose up --build --wait
 docker compose ps
 ```
 
-Both services should show `healthy`. `data-service` runs Express on
-[localhost:3000](http://localhost:3000) by default. `postgres` runs PostgreSQL
-inside the Compose network. If startup fails, run `docker compose ps -a` to see
-stopped containers too, then check the logs for the service that failed.
+With `DATA_SOURCE_MODE=internal`, both services should show `healthy`.
+`DATA_SOURCE_MODE=external` runs just `data-service` with the provisioned
+database connection from `.env`. Express listens on
+[localhost:3000](http://localhost:3000) by default. If startup fails, run
+`docker compose ps -a` to see stopped containers too, then check the logs for
+the service that failed.
+
+To switch modes, run `docker compose down` with the current settings, update
+`DATA_SOURCE_MODE` and the `PG*` settings in `.env`, then run
+`docker compose up --wait`.
 
 ## While you work
 
@@ -25,7 +31,7 @@ stopped containers too, then check the logs for the service that failed.
 | --- | --- |
 | Backend source | Save the file. The server reloads automatically. |
 | Dependencies or the `Dockerfile` | Run `docker compose up --build --wait`. |
-| A setting in `.env` | Run `docker compose up --wait` to apply it. PostgreSQL's database name, user and password are set when the volume is first initialized. |
+| A setting in `.env` | Run `docker compose up --wait` to apply it. |
 
 If port 3000 is taken, set `DATA_SERVICE_PORT=3001` in `.env` and run
 `docker compose up --wait`. Use port 3001 for requests from your machine.

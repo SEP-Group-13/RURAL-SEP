@@ -1,0 +1,33 @@
+services:
+  data-service:
+    build:
+      context: .
+      target: dev
+    environment:
+      NODE_ENV: development
+      DATA_SOURCE_MODE: ${DATA_SOURCE_MODE:?Set DATA_SOURCE_MODE to internal or external in .env}
+      HOST: 0.0.0.0
+      PORT: "3000"
+      PGHOST: ${PGHOST:?Set PGHOST in .env}
+      PGPORT: "${PGPORT:-5432}"
+      PGDATABASE: ${PGDATABASE:?Set PGDATABASE in .env}
+      PGUSER: ${PGUSER:?Set PGUSER in .env}
+      PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DATA_SERVICE_PORT:-3000}:3000"
+    volumes:
+      - ./server:/app/server
+      - ./shared:/app/shared
+      - ./public:/app/public
+    restart: unless-stopped
+    healthcheck:
+      # The HTTP listener is opened only after the authenticated database check.
+      test:
+        - CMD
+        - node
+        - -e
+        - "const socket = require('node:net').connect(3000, '127.0.0.1', () => socket.end()); socket.on('error', () => process.exit(1));"
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s

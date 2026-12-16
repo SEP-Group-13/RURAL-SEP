@@ -7,6 +7,7 @@ COPY package.json package-lock.json ./
 COPY client/package.json ./client/
 COPY server/package.json ./server/
 COPY shared/package.json ./shared/
+COPY api/package.json ./api/
 
 
 # Development: backend only, with the watcher. compose.yaml mounts the sources over these copies.
@@ -33,6 +34,7 @@ RUN npm ci
 COPY client ./client
 COPY server ./server
 COPY shared ./shared
+COPY api ./api
 
 RUN npm run build
 
