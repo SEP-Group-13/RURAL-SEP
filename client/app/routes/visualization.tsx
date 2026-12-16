@@ -5,7 +5,7 @@ import Button from '~/components/Button/Button'
 import { useViewHandlerState, useViewSettings, viewHandler } from '~/data'
 import type { ViewChart } from '~/data'
 
-// dashboard for visualizations: the view tabs at the top are the same ones the participants
+// dashboard for visualizations: the view tabs at the top are the same ones used in the participant's page
 export default function VisualizationRoute() {
   // The view handler only notifies on view-list changes
   useViewHandlerState(viewHandler)
