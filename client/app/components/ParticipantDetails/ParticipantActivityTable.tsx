@@ -55,7 +55,7 @@ export default function ParticipantActivityTable({ activities }: { activities: A
     const gridTemplateColumns = ACTIVITY_COLUMNS.map((column) => column.width).join(" ")
 
     return (
-        <section className="w-full mt-5 p-0 rounded">
+        <section data-manual="activities-table" className="w-full mt-5 p-0 rounded">
             <h2 className="text-xl font-semibold mb-3">Activities</h2>
             <div className="overflow-x-auto">
                 <div className="min-w-fit">

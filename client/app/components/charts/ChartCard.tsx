@@ -53,7 +53,7 @@ export default function ChartCard({ chart, view, onChange, onRemove }: {
   const yItems: { value: string; label: string }[] = [{ value: '', label: 'Count of rows' }]
 
   return (
-    <section className="grid content-start gap-2 bg-dashboard-surface p-3">
+    <section data-manual="chart-card" className="grid content-start gap-2 bg-dashboard-surface p-3">
       <div className="flex items-center gap-2">
         <Select name="type" label="Chart type" value={chart.type} items={CHART_TYPES} onChange={handleSelect} />
         {chart.type === 'histogram' && (

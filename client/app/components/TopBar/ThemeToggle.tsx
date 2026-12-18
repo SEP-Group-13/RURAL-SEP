@@ -7,7 +7,7 @@ export default function ThemeToggle(){
         document.documentElement.setAttribute("ui-theme", nextTheme);
     };
 
-    return <button onClick={toggleTheme} className="p-3 text-m cursor-pointer bg-sidebar-surface rounded">
+    return <button type="button" onClick={toggleTheme} data-manual="theme-button" aria-label="Switch theme" title="Switch theme" className="p-3 text-m cursor-pointer bg-sidebar-surface rounded">
         <Paintbrush className="size-[1em]"/>
     </button>;
 }

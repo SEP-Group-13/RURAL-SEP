@@ -23,7 +23,7 @@ export default function ColumnPicker({ view }: { view: View }) {
   )
 
   return (
-    <div className="grid gap-4 p-3 mb-3 rounded bg-sidebar-surface grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
+    <div data-manual="column-picker" className="grid gap-4 p-3 mb-3 rounded bg-sidebar-surface grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
       {GROUP_ORDER.map((group) => {
         const columns = offered.filter((column) => column.group === group).sort(byLabel)
         if (columns.length === 0) {

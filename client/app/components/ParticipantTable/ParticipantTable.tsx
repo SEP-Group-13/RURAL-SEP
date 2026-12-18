@@ -81,8 +81,7 @@ export default function ParticipantTable({ view }: { view: View }) {
 
   return (
     <div className="p-3">
-      {/* Toolbar: show or hide columns, add formula or simulation columns, and pick the years. */}
-      <div className="flex items-center gap-2 mb-3">
+      <div data-manual="table-toolbar" className="flex items-center gap-2 mb-3">
         <Button onClick={() => setShowColumnPicker(!showColumnPicker)}>
           {showColumnPicker ? 'Hide columns' : 'Columns'}
         </Button>
@@ -99,10 +98,11 @@ export default function ParticipantTable({ view }: { view: View }) {
       )}
       {showColumnPicker && <ColumnPicker view={view} />}
 
-      <div className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
+      <div data-manual="participant-table" className={`overflow-x-auto ${loading ? 'opacity-60' : ''}`}>
         <div className="min-w-fit">
           {/* Header row: one cell per display column, so a band column has one per year. */}
           <div
+            data-manual="table-header"
             className="grid gap-2 px-3 py-2 font-semibold bg-sidebar-surface rounded-t"
             style={{ gridTemplateColumns }}>
             {columns.map((display) => (
@@ -154,7 +154,7 @@ function EmptyTable({ view, filtered }: { view: View; filtered: boolean }) {
  */
 function Pagination({ page, onPageChange }: { page: RowPage | null; onPageChange: (pageNumber: number) => void }) {
   return (
-    <div className="flex items-center gap-3 mt-3">
+    <div data-manual="table-pager" className="flex items-center gap-3 mt-3">
       <Button disabled={!page || page.pageNumber <= 1} onClick={() => page && onPageChange(page.pageNumber - 1)}>
         Previous
       </Button>

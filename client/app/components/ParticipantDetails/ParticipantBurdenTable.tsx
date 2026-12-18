@@ -36,7 +36,7 @@ export default function ParticipantBurdenTable({
     ]
 
     return (
-        <section className="p-0 mt-4 rounded">
+        <section data-manual="burden-summary" className="p-0 mt-4 rounded">
             <h1 className="text-xl font-semibold mb-3">Burden</h1>
             <div className="h-80 overflow-x-auto overflow-y-auto">
                 <div className="min-w-fit text-sm">

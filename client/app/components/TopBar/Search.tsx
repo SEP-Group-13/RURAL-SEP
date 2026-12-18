@@ -93,7 +93,7 @@ function SearchResults({
   onRetry: () => void
 }) {
   return (
-    <div className="absolute left-0 right-0 top-full mt-1 z-10 rounded bg-sidebar-surface p-1 shadow">
+    <div data-manual="search-results" className="absolute left-0 right-0 top-full mt-1 z-10 rounded bg-sidebar-surface p-1 shadow">
       {state.status === 'loading' && <p className="px-2 py-1 opacity-70">Searching…</p>}
 
       {state.status === 'error' && ( // URF 1.7, 1.8
