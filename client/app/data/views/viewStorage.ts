@@ -2,7 +2,7 @@ import { STORAGE_KEY_OPEN_VIEWS, STORAGE_KEY_SAVED_VIEWS } from '../config'
 import { failure, success } from '../types/result'
 import type { ActionResult } from '../types/result'
 import type { ViewSettings } from '../types/view'
-import { looksLikeViewSettings } from './viewSettings'
+import { looksLikeViewSettings, normalizeViewSettings } from './viewSettings'
 
 export interface StoredOpenViews {
   views: ViewSettings[]
@@ -35,7 +35,7 @@ export function createBrowserViewStorage(): ViewStorage {
       ) {
         return null
       }
-      return { views: stored.views, activeViewId: stored.activeViewId }
+      return { views: stored.views.map(normalizeViewSettings), activeViewId: stored.activeViewId }
     },
 
     saveOpenViews(openViews: StoredOpenViews): ActionResult {
@@ -47,7 +47,7 @@ export function createBrowserViewStorage(): ViewStorage {
       if (!Array.isArray(value)) {
         return []
       }
-      return value.filter(looksLikeViewSettings)
+      return value.filter(looksLikeViewSettings).map(normalizeViewSettings)
     },
 
     saveSavedViews(savedViews: ViewSettings[]): ActionResult {

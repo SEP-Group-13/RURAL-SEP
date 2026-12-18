@@ -89,7 +89,7 @@ export default function BurgerMenu({
             </button>
           ))}
         </div>
-        <div role="tabpanel" className="p-3">
+        <div role="tabpanel" className="p-3 max-h-[75vh] overflow-y-auto">
           {activeTab?.content(onClose)}
         </div>
       </div>
