@@ -6,7 +6,7 @@ import type { Column, View } from '~/data'
 import { chartHandler, getLatestData, useChartCounts, useHistogram } from '~/data'
 import type { ComparisonConfig } from './comparisonTypes'
 
-// Draws the committed comparison with the counts/histogram data the data layer (~/data)
+// Draws the committed comparison with the counts/histogram data
 // returns for the selected views
 export default function ComparisonChart({ config, views }: { config: ComparisonConfig; views: View[] }) {
   const comparedViews: View[] = []
@@ -41,7 +41,7 @@ function CountsComparison({ views, xColumn, type }: { views: View[]; xColumn: Co
   if (counts !== null && chartData.datasets.length > 0) {
     const title = `Participants by ${xColumn.label}`
     if (type === 'pie') {
-      // one pie per view next to each other, so every view stays readable
+      // one pie per view next to each other is I think the best option for pie charts
       return (
         <div className="flex flex-wrap gap-4">
           {chartData.datasets.map((dataset) => (
