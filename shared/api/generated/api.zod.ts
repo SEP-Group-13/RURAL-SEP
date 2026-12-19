@@ -18,10 +18,14 @@ import * as zod from 'zod';
 
 import {
   ActivityList,
+  AveragesChartRequest,
+  AveragesChartResponse,
   BurdenPresets,
   ColumnList,
   CountChartRequest,
   CountChartResponse,
+  HeatmapChartRequest,
+  HeatmapChartResponse,
   HistogramRequest,
   HistogramResponse,
   ImportCheck,
@@ -178,6 +182,34 @@ export const PostChartsHistogramResponse = HistogramResponse
 
 export type PostChartsHistogramResponse = zod.input<typeof PostChartsHistogramResponse>;
 export type PostChartsHistogramResponseOutput = zod.output<typeof PostChartsHistogramResponse>;
+
+
+/**
+ * @summary Average a numeric column per value of another column
+ */
+export const PostChartsAveragesBody = AveragesChartRequest
+
+export type PostChartsAveragesBody = zod.input<typeof PostChartsAveragesBody>;
+export type PostChartsAveragesBodyOutput = zod.output<typeof PostChartsAveragesBody>;
+
+export const PostChartsAveragesResponse = AveragesChartResponse
+
+export type PostChartsAveragesResponse = zod.input<typeof PostChartsAveragesResponse>;
+export type PostChartsAveragesResponseOutput = zod.output<typeof PostChartsAveragesResponse>;
+
+
+/**
+ * @summary Count participants per value of tuples of two categorical columns
+ */
+export const PostChartsHeatmapBody = HeatmapChartRequest
+
+export type PostChartsHeatmapBody = zod.input<typeof PostChartsHeatmapBody>;
+export type PostChartsHeatmapBodyOutput = zod.output<typeof PostChartsHeatmapBody>;
+
+export const PostChartsHeatmapResponse = HeatmapChartResponse
+
+export type PostChartsHeatmapResponse = zod.input<typeof PostChartsHeatmapResponse>;
+export type PostChartsHeatmapResponseOutput = zod.output<typeof PostChartsHeatmapResponse>;
 
 
 /**
