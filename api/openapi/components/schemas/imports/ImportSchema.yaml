@@ -1,0 +1,20 @@
+title: ImportSchema
+type: object
+required:
+  - name
+  - columns
+properties:
+  name:
+    type: string
+  columns:
+    type: array
+    items:
+      type: object
+      required:
+        - name
+        - dataType
+      properties:
+        name:
+          type: string
+        dataType:
+          type: string

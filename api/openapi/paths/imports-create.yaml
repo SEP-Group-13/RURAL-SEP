@@ -1,0 +1,41 @@
+post:
+  operationId: postImportsCreate
+  tags:
+    - Imports
+  summary: Check a CSV file and import it
+  description: |
+    Step 2 of an import. Takes the same body as `checkImport`, checks the file and stores the
+    accepted rows. Rows that fail, duplicate rows and, when left out, unlinked rows are not stored.
+  x-urd:
+    - URF 1.8
+    - URF 5.5
+    - URF 5.6
+    - URF 5.7
+    - URF 5.8
+    - URF 5.14
+    - URF 5.15
+    - URF 5.17
+    - URF 5.18
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/imports/ImportRequest.yaml
+  responses:
+    '201':
+      description: Created
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/imports/ImportResult.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '413':
+      $ref: ../components/responses/PayloadTooLarge.yaml
+    '422':
+      $ref: ../components/responses/UnprocessableImport.yaml
+    '503':
+      $ref: ../components/responses/DataUnavailable.yaml

@@ -18,13 +18,12 @@ import * as zod from 'zod';
 import { ColumnName } from './columnName.zod';
 import { View } from './view.zod';
 
-export const heatmapChartRequestViewsMin = 1;
 export const heatmapChartRequestViewsMax = 10;
 
 
 
 export const HeatmapChartRequest = zod.object({
-  "views": zod.array(View).min(heatmapChartRequestViewsMin).max(heatmapChartRequestViewsMax).describe('More than one view compares them.'),
+  "views": zod.array(View).min(1).max(heatmapChartRequestViewsMax).describe('More than one view compares them.'),
   "columnX": ColumnName.describe('Categorical or band column, shown on the horizontal axis.'),
   "columnY": ColumnName.describe('Categorical or band column, shown on the vertical axis.')
 });

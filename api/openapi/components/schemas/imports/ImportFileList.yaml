@@ -1,0 +1,10 @@
+title: ImportFileList
+type: object
+required:
+  - imports
+properties:
+  imports:
+    type: array
+    description: Newest first.
+    items:
+      $ref: Import.yaml

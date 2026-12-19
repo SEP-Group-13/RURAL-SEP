@@ -1,0 +1,17 @@
+parameters:
+  - $ref: ../components/parameters/ImportId.yaml
+delete:
+  operationId: getImportsDeleteImportId
+  tags:
+    - Imports
+  summary: Remove an imported file and all its records
+  description: Participants that the file added are removed too.
+  x-urd:
+    - URF 5.20
+  responses:
+    '204':
+      description: Removed
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '503':
+      $ref: ../components/responses/DataUnavailable.yaml

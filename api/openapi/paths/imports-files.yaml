@@ -1,0 +1,20 @@
+get:
+  operationId: getImportsFiles
+  tags:
+    - Imports
+  summary: List the imported files
+  x-urd:
+    - URF 5.14
+    - URF 5.15
+    - URF 5.19
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/imports/ImportFileList.yaml
+    '404':
+      $ref: ../components/responses/NotFound.yaml
+    '503':
+      $ref: ../components/responses/DataUnavailable.yaml

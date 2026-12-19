@@ -1,0 +1,5 @@
+description: The file or the schema is invalid.
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/imports/ImportProblem.yaml

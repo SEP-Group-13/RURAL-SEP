@@ -1,0 +1,68 @@
+title: ImportCheck
+type: object
+description: |
+  Result of checking a file. Nothing is stored. Row numbers start at 1 for the first row after the
+  header. Failed, duplicate and unlinked rows are separate: a row that fails is not also reported
+  as a duplicate or unlinked row.
+required:
+  - rowCount
+  - acceptedRowCount
+  - failedRows
+  - duplicateRowNumbers
+  - unlinkedRowNumbers
+  - preview
+properties:
+  rowCount:
+    type: integer
+    minimum: 0
+  acceptedRowCount:
+    type: integer
+    minimum: 0
+    description: Rows that would be stored, given `importUnknownParticipants`.
+  failedRows:
+    type: array
+    description: One entry per broken rule.
+    items:
+      type: object
+      required:
+        - rowNumber
+        - field
+        - rule
+      properties:
+        rowNumber:
+          type: integer
+        field:
+          type: string
+        rule:
+          type: string
+  duplicateRowNumbers:
+    type: array
+    description: Rows already in the database. They are skipped.
+    items:
+      type: integer
+  unlinkedRowNumbers:
+    type: array
+    description: Valid rows whose participant ID is not in the database.
+    items:
+      type: integer
+  preview:
+    type: object
+    description: The first rows of the file.
+    required:
+      - columns
+      - rows
+    properties:
+      columns:
+        type: array
+        items:
+          type: string
+      rows:
+        type: array
+        maxItems: 100
+        items:
+          type: array
+          description: Values in the order of `columns`.
+          items:
+            type:
+              - string
+              - 'null'

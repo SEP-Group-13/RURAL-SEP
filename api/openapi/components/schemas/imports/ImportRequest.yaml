@@ -1,0 +1,19 @@
+title: ImportRequest
+type: object
+additionalProperties: false
+description: Both import steps take the same body.
+required:
+  - file
+  - schema
+properties:
+  file:
+    type: string
+    format: binary
+    description: A CSV file.
+  schema:
+    type: string
+    description: Name of the schema the file is imported under.
+  importUnknownParticipants:
+    type: boolean
+    default: true
+    description: Import rows whose participant ID is not in the database as new participants.

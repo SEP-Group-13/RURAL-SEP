@@ -1,0 +1,9 @@
+title: ImportSchemaList
+type: object
+required:
+  - schemas
+properties:
+  schemas:
+    type: array
+    items:
+      $ref: ImportSchema.yaml

@@ -18,13 +18,12 @@ import * as zod from 'zod';
 import { ColumnName } from './columnName.zod';
 import { View } from './view.zod';
 
-export const averagesChartRequestViewsMin = 1;
 export const averagesChartRequestViewsMax = 10;
 
 
 
 export const AveragesChartRequest = zod.object({
-  "views": zod.array(View).min(averagesChartRequestViewsMin).max(averagesChartRequestViewsMax).describe('More than one view compares them.'),
+  "views": zod.array(View).min(1).max(averagesChartRequestViewsMax).describe('More than one view compares them.'),
   "columnX": ColumnName.describe('Categorical or band column whose values split the participants into buckets.'),
   "columnY": ColumnName.describe('Numeric column to average in each bucket.')
 });
