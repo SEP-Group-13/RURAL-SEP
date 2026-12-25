@@ -1,14 +1,21 @@
-name: Discord assignment pings
+name: Discord notifications
 
 on:
   issues:
     types: [assigned]
-  # pull_request_target so secrets also work on PRs from forks.
-  # Safe here: this workflow never checks out or runs PR code.
-  pull_request_target:
+  # Note: PRs opened from forks don't get secrets, so those events are skipped.
+  pull_request:
     types: [assigned, review_requested]
+  # Comments on issues and on the PR conversation tab
+  issue_comment:
+    types: [created]
+  # Submitted PR reviews (approve / request changes / inline comments)
+  pull_request_review:
+    types: [submitted]
 
-permissions: {}
+# Read-only access, used to look up reviewers of a PR
+permissions:
+  pull-requests: read
 
 jobs:
   notify:
@@ -18,55 +25,121 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
           USER_MAP: ${{ vars.DISCORD_USER_MAP }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          ev="$GITHUB_EVENT_PATH"
-          action=$(jq -r '.action' "$ev")
-
-          # Who should be pinged?
-          if [ "$action" = "review_requested" ]; then
-            login=$(jq -r '.requested_reviewer.login // empty' "$ev")
-          else
-            login=$(jq -r '.assignee.login // empty' "$ev")
-          fi
-          if [ -z "$login" ]; then
-            echo "No individual user (probably a team review request); skipping."
+          if [ -z "${WEBHOOK:-}" ]; then
+            echo "No webhook secret available (e.g. PR from a fork); skipping."
             exit 0
           fi
 
-          # Details about the issue / PR
-          title=$(jq -r '(.issue // .pull_request).title' "$ev")
-          url=$(jq -r '(.issue // .pull_request).html_url' "$ev")
-          num=$(jq -r '(.issue // .pull_request).number' "$ev")
+          ev="$GITHUB_EVENT_PATH"
+          action=$(jq -r '.action' "$ev")
           sender=$(jq -r '.sender.login' "$ev")
+          sender_type=$(jq -r '.sender.type' "$ev")
           repo="$GITHUB_REPOSITORY"
-
-          if [ "$action" = "review_requested" ]; then
-            what="was asked to review PR #$num"
-          elif [ "$GITHUB_EVENT_NAME" = "issues" ]; then
-            what="was assigned issue #$num"
-          else
-            what="was assigned PR #$num"
-          fi
-
-          # Map GitHub login -> Discord user ID
           map="${USER_MAP:-}"
           [ -z "$map" ] && map='{}'
-          discord_id=$(jq -r --arg u "$login" '.[$u] // empty' <<<"$map")
 
-          if [ -n "$discord_id" ]; then
-            mention="<@$discord_id>"
+          title=$(jq -r '(.issue // .pull_request).title' "$ev")
+          num=$(jq -r '(.issue // .pull_request).number' "$ev")
+          url=$(jq -r '(.issue // .pull_request).html_url' "$ev")
+          if jq -e '.pull_request or .issue.pull_request' "$ev" >/dev/null; then
+            kind="PR"
           else
-            mention="**$login**"
+            kind="issue"
+          fi
+          body=""
+
+          # Everyone involved in the issue/PR: author, assignees, requested and
+          # past reviewers, plus anyone @mentioned in the text who is in the map.
+          relevant() {
+            jq -r '(.issue // .pull_request) | .user.login, (.assignees[]?.login)' "$ev"
+            if [ "$kind" = "PR" ]; then
+              gh api "repos/$repo/pulls/$num" --jq '.requested_reviewers[]?.login'
+              gh api "repos/$repo/pulls/$num/reviews" --paginate --jq '.[].user.login'
+            fi
+            jq -r --arg b "$body" '
+              (keys | map(ascii_downcase)) as $k
+              | $b | [scan("(?:^|[^A-Za-z0-9_`/])@([A-Za-z0-9][A-Za-z0-9-]*)") | .[0]]
+              | map(select(ascii_downcase as $m | $k | index($m))) | .[]' <<<"$map"
+          }
+
+          case "$GITHUB_EVENT_NAME:$action" in
+            issues:assigned|pull_request:assigned)
+              logins=$(jq -r '.assignee.login // empty' "$ev")
+              icon="🔔"
+              suffix=" was assigned $kind #$num in \`$repo\` by $sender"
+              ;;
+            pull_request:review_requested)
+              logins=$(jq -r '.requested_reviewer.login // empty' "$ev")
+              icon="🔔"
+              suffix=" was asked to review PR #$num in \`$repo\` by $sender"
+              ;;
+            issue_comment:created|pull_request_review:submitted)
+              if [ "$sender_type" = "Bot" ]; then echo "Posted by a bot; skipping."; exit 0; fi
+              if [ "$GITHUB_EVENT_NAME" = "issue_comment" ]; then
+                url=$(jq -r '.comment.html_url' "$ev")
+                body=$(jq -r '.comment.body // ""' "$ev")
+                suffix=": $sender commented on $kind #$num in \`$repo\`"
+              else
+                url=$(jq -r '.review.html_url' "$ev")
+                body=$(jq -r '.review.body // ""' "$ev")
+                case "$(jq -r '.review.state' "$ev")" in
+                  approved)          verb="approved" ;;
+                  changes_requested) verb="requested changes on" ;;
+                  *)                 verb="reviewed" ;;
+                esac
+                suffix=": $sender $verb PR #$num in \`$repo\`"
+              fi
+              icon="💬"
+              # Remove duplicates, bots, and the person who just posted
+              logins=$(relevant | awk -v s="$sender" \
+                'NF && $0 !~ /\[bot\]$/ && tolower($0) != tolower(s) && !seen[tolower($0)]++')
+              ;;
+            *)
+              echo "Unhandled event $GITHUB_EVENT_NAME:$action; skipping."
+              exit 0
+              ;;
+          esac
+
+          if [ -z "$logins" ]; then
+            echo "No one to notify; skipping."
+            exit 0
           fi
 
-          content="🔔 $mention $what in \`$repo\` by $sender
-          **$title**
-          $url"
+          # Map GitHub logins -> Discord user IDs (case-insensitive)
+          mentions=""
+          ids=()
+          while IFS= read -r login; do
+            [ -z "$login" ] && continue
+            id=$(jq -r --arg u "$login" \
+              'to_entries | map(select((.key | ascii_downcase) == ($u | ascii_downcase))) | .[0].value // empty' <<<"$map")
+            if [ -n "$id" ]; then
+              mentions+="<@$id> "
+              ids+=("$id")
+            else
+              mentions+="**$login** "
+            fi
+          done <<<"$logins"
+          mentions="${mentions% }"
+          ids_json=$(printf '%s\n' "${ids[@]}" | jq -R . | jq -sc 'map(select(. != ""))')
 
-          # allowed_mentions limits pings to that one user
-          # (a title containing @everyone won't ping anyone)
-          jq -n --arg content "$content" --arg id "$discord_id" '{
-            content: $content,
-            allowed_mentions: { users: (if $id == "" then [] else [$id] end) }
-          }' | curl -fsS -H "Content-Type: application/json" -d @- "$WEBHOOK"
+          line1="$icon $mentions$suffix"
+
+          # allowed_mentions limits pings to the listed users
+          # (text containing @everyone won't ping anyone)
+          jq -n \
+            --arg line1 "$line1" --arg title "$title" --arg ex "$body" \
+            --arg url "$url" --argjson ids "$ids_json" '
+            ($ex | gsub("\r"; "") | if length > 300 then .[:300] + "…" else . end) as $e
+            | {
+                content: (
+                  [$line1, "**\($title)**"]
+                  + (if $e == "" then [] else [$e | split("\n") | map("> " + .) | join("\n")] end)
+                  + [$url]
+                  | join("\n")
+                ),
+                allowed_mentions: { users: $ids }
+              }' \
+          | curl -fsS -H "Content-Type: application/json" -d @- "$WEBHOOK"
